@@ -4,12 +4,12 @@
     "language": {
       "type": "choice",
       "default": "auto",
-      "label": "Language / 提示语言",
-      "description": "Language for chat alerts and /uniques commands. Auto detects Chinese from system locale or extracted client files. / 聊天播报与 /uniques 指令的显示语言，选择自动将根据系统或客户端汉化环境识别。",
+      "label": "语言 / Language",
+      "description": "设置模组名称、Waypoint 设置面板、聊天播报与 /uniques 指令的显示语言；自动模式默认跟随 Waypoint 语言设置。 / Display language for mod title, Waypoint settings, chat alerts, and /uniques commands. Auto follows Waypoint's Language setting.",
       "options": [
-        { "value": "auto", "label": "Auto / 自动检测" },
-        { "value": "zh", "label": "中文 / Chinese" },
-        { "value": "en", "label": "English / 英文" }
+        { "value": "auto", "label": "跟随 Waypoint（自动） / Follow Waypoint (Auto)" },
+        { "value": "zh", "label": "简体中文（opcck汉化）" },
+        { "value": "en", "label": "English" }
       ]
     },
     "beam": {

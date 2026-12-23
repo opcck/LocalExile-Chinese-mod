@@ -9,7 +9,7 @@ using GameServer.Modding;
 /// <see cref="InstanceGround"/> or broadcast to the client, suppressing <c>Hide</c>-matched items with zero per-drop
 /// heap allocations and fail-open safety guarantees.
 /// </summary>
-public sealed class DropFilterMod : IMod, IDisposable
+public sealed partial class DropFilterMod : IMod, IDisposable
 {
     sealed record FilterSettings(bool AutoDetectFromConfig, string FilterFolder, string FilterFile, bool AutoReload);
     sealed record SafetySettings(
@@ -58,7 +58,9 @@ public sealed class DropFilterMod : IMod, IDisposable
         _log = mod.Log;
         _enabled = _choices.Enabled;
         _dryRun = _choices.DryRun;
-        _autoChinese = DetectChineseEnvironment();
+        _autoChinese = ResolveWaypointChinese();
+        SyncWaypointFiles(mod.Folder);
+        StartWaypointLanguageWatch(mod.Folder);
         _cache = new GameLookupCache();
 
         ReloadFilter("startup");
@@ -73,6 +75,7 @@ public sealed class DropFilterMod : IMod, IDisposable
     public void Dispose()
     {
         _disposed = true;
+        StopWaypointLanguageWatch();
         _locator.Dispose();
         Volatile.Write(ref _compiled, null);
     }
@@ -409,25 +412,5 @@ public sealed class DropFilterMod : IMod, IDisposable
         return UseChinese
             ? $"[掉落过滤] 模拟测试 \"{displayName}\"（类别: {className}, 物等/区等: {areaLevel}）=> {decisionZh}"
             : $"[Drop Filter] Test \"{displayName}\" (Class: {className}, iLvl/Area: {areaLevel}) => {decisionEn}";
-    }
-
-    static bool DetectChineseEnvironment()
-    {
-        if (CultureInfo.CurrentUICulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase))
-            return true;
-        try
-        {
-            string statDesc = Path.Combine("Client", "Metadata", "StatDescriptions", "stat_descriptions.txt");
-            if (File.Exists(statDesc))
-            {
-                using var reader = new StreamReader(statDesc);
-                char[] buf = new char[4096];
-                int n = reader.Read(buf, 0, buf.Length);
-                for (int i = 0; i < n; i++)
-                    if (buf[i] >= 0x4E00 && buf[i] <= 0x9FFF) return true;
-            }
-        }
-        catch { }
-        return false;
     }
 }

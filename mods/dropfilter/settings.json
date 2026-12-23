@@ -16,12 +16,12 @@
     "language": {
       "type": "choice",
       "default": "auto",
-      "label": "Language / 提示语言",
-      "description": "Language for /dropfilter chat replies. Auto detects Chinese from system locale or extracted client files. / /dropfilter 聊天指令的回复语言，自动模式将根据系统或客户端汉化环境识别。",
+      "label": "语言 / Language",
+      "description": "设置模组名称、Waypoint 设置面板与 /dropfilter 聊天指令的显示语言；自动模式默认跟随 Waypoint 语言设置。 / Display language for mod title, Waypoint settings, and /dropfilter chat replies. Auto follows Waypoint's Language setting.",
       "options": [
-        { "value": "auto", "label": "Auto / 自动检测" },
-        { "value": "zh", "label": "中文 / Chinese" },
-        { "value": "en", "label": "English / 英文" }
+        { "value": "auto", "label": "跟随 Waypoint（自动） / Follow Waypoint (Auto)" },
+        { "value": "zh", "label": "简体中文（opcck汉化）" },
+        { "value": "en", "label": "English" }
       ]
     },
     "filter": {

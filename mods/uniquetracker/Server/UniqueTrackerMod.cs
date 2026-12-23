@@ -10,7 +10,7 @@ using GameServer.Modding;
 /// character inventory) using native ground beam effects, invisible minimap icon markers, and chat alerts.
 /// All three notifications are independently configurable and leave item data and loot filters untouched.
 /// </summary>
-public sealed class UniqueTrackerMod : IMod, IDisposable
+public sealed partial class UniqueTrackerMod : IMod, IDisposable
 {
     sealed record BeamSettings(bool Enabled, string Color);
     sealed record MinimapIconSettings(bool Enabled, string Color, string Shape, string Size);
@@ -66,7 +66,9 @@ public sealed class UniqueTrackerMod : IMod, IDisposable
         string id = mod.Manifest.Id;
         _choices = mod.Settings<Choices>();
         LoadClientTables();
-        _autoChinese = DetectChineseEnvironment();
+        _autoChinese = ResolveWaypointChinese();
+        SyncWaypointFiles(mod.Folder);
+        StartWaypointLanguageWatch(mod.Folder);
         mod.Log($"loaded (beam={(_choices.Beam.Enabled ? _choices.Beam.Color : "off")}, " +
             $"icon={(_choices.MinimapIcon.Enabled ? $"{_choices.MinimapIcon.Size} {_choices.MinimapIcon.Color} {_choices.MinimapIcon.Shape}" : "off")}, " +
             $"chat={(_choices.Chat.Enabled ? (_choices.Chat.RevealName ? "name" : "base") : "off")}, " +
@@ -89,6 +91,7 @@ public sealed class UniqueTrackerMod : IMod, IDisposable
 
     public void Dispose()
     {
+        StopWaypointLanguageWatch();
         List<(Player Viewer, Marker Marker)> cleanup = [];
         foreach (var (_, watch) in _watches)
         {
@@ -173,63 +176,6 @@ public sealed class UniqueTrackerMod : IMod, IDisposable
         }
         _minimapIcons = icons;
         _layout = UniqueStashLayout.Load("data");
-    }
-
-    static bool DetectChineseEnvironment()
-    {
-        if (CultureInfo.CurrentUICulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase))
-            return true;
-        try
-        {
-            string statDesc = Path.Combine("Client", "Metadata", "StatDescriptions", "stat_descriptions.txt");
-            if (File.Exists(statDesc))
-            {
-                using var stream = File.OpenRead(statDesc);
-                byte[] raw = new byte[Math.Min(stream.Length, 32768)];
-                int read = 0;
-                while (read < raw.Length)
-                {
-                    int n = stream.Read(raw, read, raw.Length - read);
-                    if (n <= 0) break;
-                    read += n;
-                }
-                string text = DecodeStatText(raw, read);
-                bool hasHan = false;
-                for (int i = 0; i < text.Length; i++)
-                {
-                    char c = text[i];
-                    if ((c >= 0x3040 && c <= 0x30FF) || (c >= 0xAC00 && c <= 0xD7AF))
-                        return false; // Japanese Kana or Korean Hangul
-                    if (c >= 0x4E00 && c <= 0x9FFF)
-                        hasHan = true;
-                }
-                return hasHan;
-            }
-        }
-        catch { }
-        return false;
-    }
-
-    static string DecodeStatText(byte[] raw, int length)
-    {
-        if (length >= 2 && raw[0] == 0xFF && raw[1] == 0xFE)
-            return Encoding.Unicode.GetString(raw, 2, (length - 2) & ~1);
-        if (length >= 2 && raw[0] == 0xFE && raw[1] == 0xFF)
-            return Encoding.BigEndianUnicode.GetString(raw, 2, (length - 2) & ~1);
-        if (length >= 3 && raw[0] == 0xEF && raw[1] == 0xBB && raw[2] == 0xBF)
-            return Encoding.UTF8.GetString(raw, 3, length - 3);
-        int sample = Math.Min(length, 512);
-        int evenNul = 0, oddNul = 0;
-        for (int i = 0; i + 1 < sample; i += 2)
-        {
-            if (raw[i] == 0) evenNul++;
-            if (raw[i + 1] == 0) oddNul++;
-        }
-        if (oddNul > sample / 8 && oddNul > evenNul * 2)
-            return Encoding.Unicode.GetString(raw, 0, length & ~1);
-        if (evenNul > sample / 8 && evenNul > oddNul * 2)
-            return Encoding.BigEndianUnicode.GetString(raw, 0, length & ~1);
-        return Encoding.UTF8.GetString(raw, 0, length);
     }
 
     bool UseChinese => (_choices.Language ?? "auto").ToLowerInvariant() switch
