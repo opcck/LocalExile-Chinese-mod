@@ -20,6 +20,14 @@ Self-hosted community mod collection for [LocalExile](https://github.com/LocalEx
 
 ## Maintainer Workflow / 维护与发版
 
+- **One-click publish / 一键同步、校验并打标签发版**：
+  ```powershell
+  # 1. 本地预演（同步代码、改版本、更新 mods.json、试打 ZIP，不推送）
+  pwsh -File tools/publish-mod.ps1 -Id dropfilter -Version 1.0.1 -SyncFrom "G:\game\poe\LocalExile\Mods\Binaries\dropfilter" -DryRun
+
+  # 2. 正式提交、推送并打标签触发 GitHub Actions 自动发版
+  pwsh -File tools/publish-mod.ps1 -Id dropfilter -Version 1.0.1 -Message "更新 dropfilter 到 1.0.1"
+  ```
 - Validate / regenerate `mods.json`:
   ```powershell
   pwsh -File tools/build-index.ps1
