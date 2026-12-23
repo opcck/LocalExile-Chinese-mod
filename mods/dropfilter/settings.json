@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "settings": {
+    "enabled": {
+      "type": "bool",
+      "default": true,
+      "label": "Enable drop suppression / 开启掉落过滤拦截",
+      "description": "When enabled, drops matching a Hide rule in your active .filter file are suppressed before being added to the ground or sent to the client. / 开启后，命中当前 .filter 过滤器 Hide 规则的掉落物将在写入地面与发包前直接拦截丢弃，大幅降低客户端与服务端负载。"
+    },
+    "dryRun": {
+      "type": "bool",
+      "default": false,
+      "label": "Dry-run mode (stats only) / 演习模式（仅统计不拦截）",
+      "description": "Evaluate every drop against the filter and count what would be hidden without actually suppressing any items. Useful when testing a new filter. / 照常评估每件掉落并统计拦截率，但不会真正拦截任何物品；首次使用或更换新过滤器时建议先开启验证。"
+    },
+    "language": {
+      "type": "choice",
+      "default": "auto",
+      "label": "Language / 提示语言",
+      "description": "Language for /dropfilter chat replies. Auto detects Chinese from system locale or extracted client files. / /dropfilter 聊天指令的回复语言，自动模式将根据系统或客户端汉化环境识别。",
+      "options": [
+        { "value": "auto", "label": "Auto / 自动检测" },
+        { "value": "zh", "label": "中文 / Chinese" },
+        { "value": "en", "label": "English / 英文" }
+      ]
+    },
+    "filter": {
+      "type": "group",
+      "label": "Filter Source / 过滤器来源",
+      "description": "Locate and track the Path of Exile .filter file to evaluate. / 设置要读取与追踪的流放之路 .filter 过滤器文件。",
+      "settings": {
+        "autoDetectFromConfig": {
+          "type": "bool",
+          "default": true,
+          "label": "Auto-detect active filter / 自动读取游戏当前过滤器",
+          "description": "Read item_filter= from Documents\\My Games\\Path of Exile\\LocalExile\\production_Config.ini (falling back to Path of Exile\\production_Config.ini). / 自动从 LocalExile\\production_Config.ini 的 item_filter 键读取你在游戏内当前选用的过滤器。"
+        },
+        "filterFolder": {
+          "type": "text",
+          "default": "",
+          "label": "Filter folder override / 过滤器目录覆盖（留空用默认）",
+          "description": "Leave empty for Documents\\My Games\\Path of Exile. Set a custom path only if your .filter files live elsewhere. / 留空时默认读取 Documents\\My Games\\Path of Exile；仅当过滤器存放在自定义目录时填写。"
+        },
+        "filterFile": {
+          "type": "text",
+          "default": "",
+          "label": "Manual filter file / 手动指定过滤器文件名",
+          "description": "Used when auto-detect is off, or as a fallback if no item_filter= entry is configured (e.g. NeverSink.filter). / 当关闭自动读取或配置文件中未设置过滤器时使用（可填文件名或完整路径）。"
+        },
+        "autoReload": {
+          "type": "bool",
+          "default": true,
+          "label": "Auto-reload on change / 自动热重载",
+          "description": "Watch production_Config.ini and the active .filter file and recompile automatically when you switch or edit your filter in-game. / 自动监听配置与过滤器文件变动，游戏内切换或编辑过滤器后无需重启即自动同步。"
+        }
+      }
+    },
+    "safety": {
+      "type": "group",
+      "label": "Safety Protections / 安全防误吞开关",
+      "description": "Quest items, Voidstones, Gold, and player-dropped items are always allowed. Optional extra safeguards below can be toggled freely. / 任务物品、虚空石、金币及玩家手动丢弃的物品无论设置如何都强制放行；下方为可选的额外保护开关。",
+      "settings": {
+        "neverHideUniques": {
+          "type": "bool",
+          "default": true,
+          "label": "Never hide Unique items / 永不拦截传奇装备",
+          "description": "Always allow Unique items to drop even if a strict filter hides low-value uniques (useful with Unique Collection Tracker). / 即使严格过滤器隐藏低价传奇，也强制允许传奇装备掉落（搭配传奇图鉴收集非常实用）。"
+        },
+        "neverHideCurrency": {
+          "type": "bool",
+          "default": false,
+          "label": "Never hide Stackable Currency / 永不拦截堆叠通货",
+          "description": "Always allow Stackable Currency drops regardless of filter Hide rules. Leave off to let your filter suppress low-tier scrolls and shards. / 开启后所有堆叠通货均不被拦截；保持关闭以按过滤器规则隐藏低级卷轴与碎片。"
+        },
+        "neverHideSynthesisedOrFractured": {
+          "type": "bool",
+          "default": true,
+          "label": "Never hide Synthesised or Fractured / 永不拦截忆境或破裂物品",
+          "description": "Always allow items carrying Synthesised or Fractured modifiers to drop. / 强制放行带有忆境（Synthesised）或破裂（Fractured）标记的掉落物。"
+        },
+        "neverHideSixLinks": {
+          "type": "bool",
+          "default": true,
+          "label": "Never hide 6-linked items / 永不拦截六连装备",
+          "description": "Always allow any item with 6 linked sockets to drop. / 强制放行任何 6 连装备。"
+        }
+      }
+    }
+  }
+}

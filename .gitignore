@@ -1,0 +1,9 @@
+out/
+bin/
+obj/
+*.zip
+*.sha256
+.vs/
+.vscode/
+.DS_Store
+Thumbs.db
