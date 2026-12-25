@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Builds a LocalExile/Archives-compliant release ZIP for a script mod tag (<id>-v<version>).
 .DESCRIPTION
@@ -83,10 +83,43 @@ $shaPath = "$zipPath.sha256"
 [IO.File]::WriteAllText($shaPath, "$hash  $id-$version.zip`n", (New-Object System.Text.UTF8Encoding $false))
 
 $notesPath = Join-Path $outDir "$id-$version.md"
+
+function Get-ChangelogSection([string]$changelogPath, [string]$targetVersion) {
+    if (-not (Test-Path -LiteralPath $changelogPath)) { return $null }
+    $lines = [IO.File]::ReadAllLines($changelogPath, [System.Text.Encoding]::UTF8)
+    $capturing = $false
+    $headingLevel = 0
+    $buf = New-Object System.Collections.Generic.List[string]
+    foreach ($line in $lines) {
+        if ($line -match '^(#{2,6})\s+(.*)$') {
+            $lvl = $Matches[1].Length
+            $title = $Matches[2].Trim()
+            if ($capturing) {
+                if ($lvl -le $headingLevel) { break }
+            } elseif ($title -match ('^\[?[vV]?' + [regex]::Escape($targetVersion) + '\]?(?:\s|\(|$|:|-|–|—)')) {
+                $capturing = $true
+                $headingLevel = $lvl
+                continue
+            }
+        }
+        if ($capturing) { $buf.Add($line) }
+    }
+    $body = ($buf -join "`n").Trim()
+    if ([string]::IsNullOrWhiteSpace($body)) { return $null }
+    return $body
+}
+
+$changelogPath = Join-Path $modDir 'CHANGELOG.md'
+$changelogBody = Get-ChangelogSection $changelogPath $version
+if (-not $changelogBody) {
+    Write-Warning "No CHANGELOG.md section found for $id $version; falling back to mod.json description."
+    $changelogBody = [string]$manifest.description
+}
+
 $notes = @"
 ## $($manifest.name) $version
 
-$($manifest.description)
+$changelogBody
 
 ### Package
 - ``$id-$version.zip``
