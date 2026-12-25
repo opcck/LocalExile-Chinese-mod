@@ -3,7 +3,7 @@
   "name": "服务端掉落过滤 (Server Drop Filter)",
   "description": "在掉落写入地面与发包前按客户端 .filter 规则过滤，直接拦截隐藏物品以大幅减轻卡顿与服务端负担。 / Evaluates your active client .filter file on the server before drops are created, suppressing hidden items to eliminate client lag and server ground-item overhead.",
   "author": "opcck",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "compatibleClientVersions": [
     "0.8.0-beta",
     "0.9.0-beta",
@@ -12,6 +12,12 @@
   "kind": "feature",
   "depends": [
     "Game"
+  ],
+  "recommended": [
+    {
+      "id": "uniquetracker",
+      "reason": "联动拦截已拥有的传奇装备，并强制放行未拥有传奇由图鉴模组高亮提示。 / Pairs with Unique Collection Tracker to suppress already-owned unique drops while keeping unowned uniques highlighted."
+    }
   ],
   "leagues": "all"
 }

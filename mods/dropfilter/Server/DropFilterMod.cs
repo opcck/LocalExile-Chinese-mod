@@ -11,9 +11,12 @@ using GameServer.Modding;
 /// </summary>
 public sealed partial class DropFilterMod : IMod, IDisposable
 {
+    const string UniqueTrackerBridgeKey = "localexile.uniquetracker.checkOwned";
+
     sealed record FilterSettings(bool AutoDetectFromConfig, string FilterFolder, string FilterFile, bool AutoReload);
     sealed record SafetySettings(
         bool NeverHideUniques,
+        string OwnedUniques,
         bool NeverHideCurrency,
         bool NeverHideSynthesisedOrFractured,
         bool NeverHideSixLinks);
@@ -32,7 +35,7 @@ public sealed partial class DropFilterMod : IMod, IDisposable
         false,
         "auto",
         new(true, "", "", true),
-        new(true, false, true, true));
+        new(true, "off", false, true, true));
 
     GameLookupCache _cache = new();
     CompiledFilter? _compiled;
@@ -50,6 +53,7 @@ public sealed partial class DropFilterMod : IMod, IDisposable
     long _dryRunHiddenCount;
     long _safetyAllowedCount;
     long _failOpenAllowedCount;
+    long _ownedUniqueHiddenCount;
 
     public void Load(IModContext mod)
     {
@@ -160,6 +164,26 @@ public sealed partial class DropFilterMod : IMod, IDisposable
         if (worldItem.PlayerDropped) return false;
 
         var item = worldItem.Item;
+        string ownedMode = (_choices.Safety.OwnedUniques ?? "off").ToLowerInvariant();
+        int trackerOwned = -1;
+        if (item.Rarity == ItemRarity.Unique && ownedMode is "hiddenonly" or "allowned"
+            && AppDomain.CurrentDomain.GetData(UniqueTrackerBridgeKey) is Func<Player, Item, int> checkOwned)
+        {
+            trackerOwned = CheckOwnedByAllViewers(player, item, checkOwned);
+            if (trackerOwned == 1 && ownedMode == "allowned")
+            {
+                if (_dryRun)
+                {
+                    Interlocked.Increment(ref _dryRunHiddenCount);
+                    Interlocked.Increment(ref _ownedUniqueHiddenCount);
+                    return false;
+                }
+                Interlocked.Increment(ref _hiddenCount);
+                Interlocked.Increment(ref _ownedUniqueHiddenCount);
+                return true;
+            }
+        }
+
         var catalog = Game.ItemsFor(player);
         var baseType = catalog.ByHash(item.TypeHash);
         if (baseType is null)
@@ -167,6 +191,12 @@ public sealed partial class DropFilterMod : IMod, IDisposable
             Interlocked.Increment(ref _safetyAllowedCount);
             return false;
         }
+
+        var safety = CurrentSafety;
+        if (trackerOwned == 0)
+            safety = safety with { NeverHideUniques = true };
+        else if (trackerOwned == 1 && ownedMode == "hiddenonly")
+            safety = safety with { NeverHideUniques = false };
 
         int areaLevel = ResolveAreaLevel(player);
         var result = FilterEvaluator.Evaluate(
@@ -177,11 +207,13 @@ public sealed partial class DropFilterMod : IMod, IDisposable
             item,
             baseType,
             areaLevel,
-            CurrentSafety,
+            safety,
             isPlayerDropped: worldItem.PlayerDropped);
 
         if (result.ShouldHide)
         {
+            if (trackerOwned == 1)
+                Interlocked.Increment(ref _ownedUniqueHiddenCount);
             if (_dryRun)
             {
                 Interlocked.Increment(ref _dryRunHiddenCount);
@@ -204,6 +236,21 @@ public sealed partial class DropFilterMod : IMod, IDisposable
                 break;
         }
         return false;
+    }
+
+    static int CheckOwnedByAllViewers(Player player, Item item, Func<Player, Item, int> checkOwned)
+    {
+        var instance = player.Instance;
+        bool sawAny = false;
+        foreach (var peer in instance.InGamePlayers())
+        {
+            if (peer.Closed || peer.LeavingArea || !ReferenceEquals(peer.Instance, instance) || !peer.Connection.PlayerSent)
+                continue;
+            sawAny = true;
+            int status = checkOwned(peer, item);
+            if (status <= 0) return status;
+        }
+        return sawAny ? 1 : checkOwned(player, item);
     }
 
     static int ResolveAreaLevel(Player player)
@@ -272,6 +319,7 @@ public sealed partial class DropFilterMod : IMod, IDisposable
                 Interlocked.Exchange(ref _dryRunHiddenCount, 0);
                 Interlocked.Exchange(ref _safetyAllowedCount, 0);
                 Interlocked.Exchange(ref _failOpenAllowedCount, 0);
+                Interlocked.Exchange(ref _ownedUniqueHiddenCount, 0);
                 await tell.Tell(UseChinese
                     ? "[掉落过滤] 本会话统计计数已清零。"
                     : "[Drop Filter] Session statistics reset.");
@@ -304,6 +352,7 @@ public sealed partial class DropFilterMod : IMod, IDisposable
         long dryHidden = Interlocked.Read(ref _dryRunHiddenCount);
         long safe = Interlocked.Read(ref _safetyAllowedCount);
         long failOpen = Interlocked.Read(ref _failOpenAllowedCount);
+        long ownedHidden = Interlocked.Read(ref _ownedUniqueHiddenCount);
         long total = shown + hidden + dryHidden + safe + failOpen;
         long suppressedOrWould = hidden + dryHidden;
         double pct = total > 0 ? suppressedOrWould * 100.0 / total : 0;
@@ -318,16 +367,27 @@ public sealed partial class DropFilterMod : IMod, IDisposable
         string modeZh = !_enabled ? "已暂停" : (_dryRun ? "演习(仅统计)" : "正式拦截");
         string modeEn = !_enabled ? "paused" : (_dryRun ? "dry-run" : "active");
 
+        string ownedMode = (_choices.Safety.OwnedUniques ?? "off").ToLowerInvariant();
+        bool trackerLinked = AppDomain.CurrentDomain.GetData(UniqueTrackerBridgeKey) is Func<Player, Item, int>;
+        string trackerZh = ownedMode == "off" ? ""
+            : (trackerLinked
+                ? $" | 图鉴联动: {(ownedMode == "allowned" ? "拦截全部已拥有传奇" : "仅拦过滤器隐藏的已拥有传奇")}（已拦 {ownedHidden:N0}）"
+                : " | 图鉴联动: 未检测到 Unique Collection Tracker");
+        string trackerEn = ownedMode == "off" ? ""
+            : (trackerLinked
+                ? $" | UniqueTracker: {ownedMode} (owned-hidden={ownedHidden:N0})"
+                : " | UniqueTracker: not loaded");
+
         if (UseChinese)
         {
             return $"[掉落过滤] 状态: {modeZh} | 过滤器: {compiled.FileName} " +
                 $"（规则块 {compiled.AllBlocks.Length}：Show {compiled.ShowCount} / Hide {compiled.HideCount} / 保护跳过Hide {compiled.DisabledHideCount}，双语还原 {compiled.ExtractedBilingualBaseCount}） | " +
-                $"本会话{(_dryRun ? "模拟拦截" : "已拦截")}: {suppressedOrWould:N0} / {total:N0} ({pct:0.1}%)（安全放行 {safe:N0}，兜底放行 {failOpen:N0}）。";
+                $"本会话{(_dryRun ? "模拟拦截" : "已拦截")}: {suppressedOrWould:N0} / {total:N0} ({pct:0.1}%)（安全放行 {safe:N0}，兜底放行 {failOpen:N0}）{trackerZh}。";
         }
 
         return $"[Drop Filter] Mode: {modeEn} | Filter: {compiled.FileName} " +
             $"(blocks={compiled.AllBlocks.Length}: Show={compiled.ShowCount}, Hide={compiled.HideCount}, safeSkippedHide={compiled.DisabledHideCount}, bilingual={compiled.ExtractedBilingualBaseCount}) | " +
-            $"Session {(_dryRun ? "would-hide" : "suppressed")}: {suppressedOrWould:N0} / {total:N0} ({pct:0.1}%) (safety={safe:N0}, failOpen={failOpen:N0}).";
+            $"Session {(_dryRun ? "would-hide" : "suppressed")}: {suppressedOrWould:N0} / {total:N0} ({pct:0.1}%) (safety={safe:N0}, failOpen={failOpen:N0}){trackerEn}.";
     }
 
     string RunTestSimulation(Player player, string query)

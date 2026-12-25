@@ -66,6 +66,17 @@
           "label": "Never hide Unique items / 永不拦截传奇装备",
           "description": "Always allow Unique items to drop even if a strict filter hides low-value uniques (useful with Unique Collection Tracker). / 即使严格过滤器隐藏低价传奇，也强制允许传奇装备掉落（搭配传奇图鉴收集非常实用）。"
         },
+        "ownedUniques": {
+          "type": "choice",
+          "default": "off",
+          "label": "已拥有传奇联动拦截（需 Unique Collection Tracker） / Owned Uniques (Unique Collection Tracker)",
+          "description": "与 Unique Collection Tracker 联动：未拥有传奇始终放行并高亮；已拥有传奇可选择按过滤器隐藏或全部阻止掉落（复用图鉴模组的拥有判定范围）。 / Pairs with Unique Collection Tracker: unowned uniques are always allowed and highlighted, while already-owned uniques can be suppressed by filter Hide rules or suppressed altogether (uses the tracker's ownership scope).",
+          "options": [
+            { "value": "off", "label": "关闭（不联动） / Off" },
+            { "value": "hiddenOnly", "label": "仅拦截过滤器隐藏的已拥有传奇（推荐） / Suppress owned uniques hidden by filter (Recommended)" },
+            { "value": "allOwned", "label": "拦截全部已拥有传奇（无视过滤器） / Suppress all owned uniques (ignore filter)" }
+          ]
+        },
         "neverHideCurrency": {
           "type": "bool",
           "default": false,

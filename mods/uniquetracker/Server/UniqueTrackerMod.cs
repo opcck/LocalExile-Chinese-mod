@@ -16,12 +16,20 @@ public sealed partial class UniqueTrackerMod : IMod, IDisposable
     sealed record MinimapIconSettings(bool Enabled, string Color, string Shape, string Size);
     sealed record ChatSettings(bool Enabled, bool RevealName);
     sealed record CollectionSettings(bool CheckAllStashTabs, bool CheckInventory);
-    sealed record Choices(string Language, BeamSettings Beam, MinimapIconSettings MinimapIcon, ChatSettings Chat, CollectionSettings Collection);
+    sealed record UniqueStashSettings(bool InfiniteWithdraw, bool AutoMaxRollOnDeposit);
+    sealed record Choices(
+        string Language,
+        BeamSettings Beam,
+        MinimapIconSettings MinimapIcon,
+        ChatSettings Chat,
+        CollectionSettings Collection,
+        UniqueStashSettings UniqueStash);
 
     // Minimal invisible, non-blocking, non-targetable object with components ["Positioned", "BaseEvents", "MinimapIcon"].
     const string MarkerTypePath = "Metadata/Terrain/Leagues/Necropolis/Objects/NecropolisCorpseMarker";
     const byte MarkerMinimapComponentIndex = 2;
     const double PreviewDurationSeconds = 8.0;
+    const string OwnedBridgeKey = "localexile.uniquetracker.checkOwned";
 
     static readonly byte[] CarriedInventories =
     [
@@ -54,12 +62,14 @@ public sealed partial class UniqueTrackerMod : IMod, IDisposable
         new(true, "Cyan"),
         new(true, "Cyan", "Star", "Large"),
         new(true, true),
+        new(false, false),
         new(false, false));
 
     Dictionary<string, string> _dropEffects = new(StringComparer.OrdinalIgnoreCase);
     Dictionary<string, ushort> _minimapIcons = new(StringComparer.OrdinalIgnoreCase);
     UniqueStashLayout _layout = new();
     bool _autoChinese;
+    Func<Player, Item, int>? _ownedBridge;
 
     public void Load(IModContext mod)
     {
@@ -69,6 +79,8 @@ public sealed partial class UniqueTrackerMod : IMod, IDisposable
         _autoChinese = ResolveWaypointChinese();
         SyncWaypointFiles(mod.Folder);
         StartWaypointLanguageWatch(mod.Folder);
+        _ownedBridge = CheckOwnedForBridge;
+        AppDomain.CurrentDomain.SetData(OwnedBridgeKey, _ownedBridge);
         mod.Log($"loaded (beam={(_choices.Beam.Enabled ? _choices.Beam.Color : "off")}, " +
             $"icon={(_choices.MinimapIcon.Enabled ? $"{_choices.MinimapIcon.Size} {_choices.MinimapIcon.Color} {_choices.MinimapIcon.Shape}" : "off")}, " +
             $"chat={(_choices.Chat.Enabled ? (_choices.Chat.RevealName ? "name" : "base") : "off")}, " +
@@ -76,13 +88,20 @@ public sealed partial class UniqueTrackerMod : IMod, IDisposable
             $"{(_choices.Collection.CheckInventory ? "+inv" : "")}, lang={(_choices.Language == "auto" ? (_autoChinese ? "auto:zh" : "auto:en") : _choices.Language)})");
 
         GameEvents.AreaTick.Add(id, GameEvents.Always((player, _) => Tick(player)));
+        GameEvents.Packet(InstanceItems.PickUpItemId).Add(id, HandleInfinitePickUp);
+        GameEvents.Packet(InstanceStash.TakeFromTabId).Add(id, HandleInfiniteQuickTake);
         GameEvents.Command(id, "uniques",
-            "/uniques (collection progress & status / 传奇收集进度与状态) | /uniques test (preview beam, icon & chat / 预览光柱图标与播报)",
+            "/uniques (进度与状态) | /uniques test (预览光柱与图标) | /uniques maxroll (传奇仓库一键满Roll)",
             async (player, args) =>
             {
                 if (args.Length > 0 && args[0].Equals("test", StringComparison.OrdinalIgnoreCase))
                 {
                     await SpawnPreview(player);
+                    return;
+                }
+                if (args.Length > 0 && args[0].Equals("maxroll", StringComparison.OrdinalIgnoreCase))
+                {
+                    await ReplyMaxRollAll(player);
                     return;
                 }
                 await ReplyStatus(player);
@@ -91,6 +110,9 @@ public sealed partial class UniqueTrackerMod : IMod, IDisposable
 
     public void Dispose()
     {
+        if (_ownedBridge is not null && ReferenceEquals(AppDomain.CurrentDomain.GetData(OwnedBridgeKey), _ownedBridge))
+            AppDomain.CurrentDomain.SetData(OwnedBridgeKey, null);
+        _ownedBridge = null;
         StopWaypointLanguageWatch();
         List<(Player Viewer, Marker Marker)> cleanup = [];
         foreach (var (_, watch) in _watches)
@@ -211,6 +233,17 @@ public sealed partial class UniqueTrackerMod : IMod, IDisposable
             && owned.NameWords.SequenceEqual(candidate.NameWords);
     }
 
+    /// <summary>Read-only bridge for companion mods (e.g. Server Drop Filter): returns 1 if owned under current
+    /// ownership scope, 0 if unowned, or -1 if the item is not tracked (e.g. non-unique or not in Unique Stash layout
+    /// when only checking the Unique Stash Tab).</summary>
+    int CheckOwnedForBridge(Player player, Item item)
+    {
+        if (item.Rarity != ItemRarity.Unique) return -1;
+        var cell = _layout.Find(item);
+        if (!_choices.Collection.CheckAllStashTabs && cell is null) return -1;
+        return IsOwned(player, item, cell) ? 1 : 0;
+    }
+
     bool IsOwned(Player player, Item item, UniqueStashLayout.Cell? cell)
     {
         var stash = Game.PersonalStashOf(player);
@@ -286,6 +319,9 @@ public sealed partial class UniqueTrackerMod : IMod, IDisposable
     async Task Tick(Player player)
     {
         if (!player.Connection.PlayerSent || player.Closed || player.LeavingArea) return;
+
+        if (_choices.UniqueStash.AutoMaxRollOnDeposit && player.StashOpen)
+            await SyncAutoMaxRollInUniqueStash(player);
 
         var ground = player.Instance.Ground;
         var watch = _watches.GetValue(ground, _ => new Watch(player.Instance, player.Area));

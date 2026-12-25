@@ -117,6 +117,26 @@ foreach ($folder in $folders) {
         settings                 = $(if (Test-Path -LiteralPath (Join-Path $folder.FullName 'settings.json')) { 'true' } else { 'false' })
     }
 
+    $recProp = $manifest.PSObject.Properties | Where-Object { $_.Name -ieq 'recommended' } | Select-Object -First 1
+    if ($recProp -and $recProp.Value) {
+        $recItems = @()
+        foreach ($entry in @($recProp.Value)) {
+            if ($entry -is [string]) {
+                if ($entry) { $recItems += ('{ "id": ' + (Quote $entry) + ' }') }
+            } else {
+                $rid = Text $entry 'id' ''
+                if (-not $rid) { continue }
+                $reason = Text $entry 'reason' ''
+                if ($reason) {
+                    $recItems += ('{ "id": ' + (Quote $rid) + ', "reason": ' + (Quote $reason) + ' }')
+                } else {
+                    $recItems += ('{ "id": ' + (Quote $rid) + ' }')
+                }
+            }
+        }
+        if ($recItems.Count) { $fields['recommended'] = '[' + ($recItems -join ', ') + ']' }
+    }
+
     $entries += '    { ' + (($fields.Keys | ForEach-Object { "$(Quote $_): $($fields[$_])" }) -join ', ') + ' }'
 }
 

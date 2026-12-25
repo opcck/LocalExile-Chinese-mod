@@ -13,6 +13,13 @@ public sealed partial class DropFilterMod
     const string ManifestDescEn = "Evaluates your active client .filter file on the server before drops are created, suppressing hidden items to eliminate client lag and server ground-item overhead.";
     const string ManifestDescZh = "在掉落写入地面与发包前按客户端 .filter 规则过滤，直接拦截隐藏物品以大幅减轻卡顿与服务端负担。";
 
+    static readonly Dictionary<string, (string En, string Zh)> RecommendedReasons = new(StringComparer.Ordinal)
+    {
+        ["uniquetracker"] = (
+            "Pairs with Unique Collection Tracker to suppress already-owned unique drops while keeping unowned uniques highlighted.",
+            "联动拦截已拥有的传奇装备，并强制放行未拥有传奇由图鉴模组高亮提示。"),
+    };
+
     static readonly JsonSerializerOptions WaypointWriteOptions = new()
     {
         WriteIndented = true,
@@ -71,6 +78,11 @@ public sealed partial class DropFilterMod
             "永不拦截传奇装备",
             "Always allow Unique items to drop even if a strict filter hides low-value uniques (useful with Unique Collection Tracker).",
             "即使严格过滤器隐藏低价传奇，也强制允许传奇装备掉落（搭配传奇图鉴收集非常实用）。"),
+        ["safety.ownedUniques"] = new(
+            "Owned Uniques (Unique Collection Tracker)",
+            "已拥有传奇联动拦截（需 Unique Collection Tracker）",
+            "Pairs with Unique Collection Tracker: unowned uniques are always allowed and highlighted, while already-owned uniques can be suppressed by filter Hide rules or suppressed altogether (uses the tracker's ownership scope).",
+            "与 Unique Collection Tracker 联动：未拥有传奇始终放行并高亮；已拥有传奇可选择按过滤器隐藏或全部阻止掉落（复用图鉴模组的拥有判定范围）。"),
         ["safety.neverHideCurrency"] = new(
             "Never hide Stackable Currency",
             "永不拦截堆叠通货",
@@ -95,6 +107,12 @@ public sealed partial class DropFilterMod
             ["auto"] = ("Follow Waypoint (Auto)", "跟随 Waypoint（自动）"),
             ["zh"] = ("简体中文（opcck汉化）", "简体中文（opcck汉化）"),
             ["en"] = ("English", "English（英文）"),
+        },
+        ["safety.ownedUniques"] = new(StringComparer.Ordinal)
+        {
+            ["off"] = ("Off", "关闭（不联动）"),
+            ["hiddenOnly"] = ("Suppress owned uniques hidden by filter (Recommended)", "仅拦截过滤器隐藏的已拥有传奇（推荐）"),
+            ["allOwned"] = ("Suppress all owned uniques (ignore filter)", "拦截全部已拥有传奇（无视过滤器）"),
         },
     };
 
@@ -300,6 +318,20 @@ public sealed partial class DropFilterMod
             {
                 root["description"] = wantDesc;
                 changed = true;
+            }
+            if (root["recommended"] is JsonArray recs)
+            {
+                foreach (var entry in recs)
+                {
+                    if (entry is not JsonObject recObj || (string?)recObj["id"] is not { } recId) continue;
+                    if (!RecommendedReasons.TryGetValue(recId, out var pair)) continue;
+                    string wantReason = zh ? pair.Zh : pair.En;
+                    if ((string?)recObj["reason"] != wantReason)
+                    {
+                        recObj["reason"] = wantReason;
+                        changed = true;
+                    }
+                }
             }
             if (!changed) return;
             File.WriteAllText(path, root.ToJsonString(WaypointWriteOptions) + "\n", new UTF8Encoding(false));

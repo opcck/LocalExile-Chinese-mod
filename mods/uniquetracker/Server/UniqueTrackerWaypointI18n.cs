@@ -13,6 +13,13 @@ public sealed partial class UniqueTrackerMod
     const string ManifestDescEn = "Highlights dropped unique items missing from your Unique Stash Tab with configurable ground beams, minimap icons, and chat alerts.";
     const string ManifestDescZh = "高亮掉落的未拥有传奇装备，支持自定义地面光柱、小地图图标与聊天框播报。";
 
+    static readonly Dictionary<string, (string En, string Zh)> RecommendedReasons = new(StringComparer.Ordinal)
+    {
+        ["dropfilter"] = (
+            "Pairs with Server Drop Filter to suppress already-owned duplicate unique drops on the server.",
+            "联动在服务端直接过滤已拥有的重复传奇装备，只保留未拥有传奇掉落。"),
+    };
+
     static readonly JsonSerializerOptions WaypointWriteOptions = new()
     {
         WriteIndented = true,
@@ -68,6 +75,21 @@ public sealed partial class UniqueTrackerMod
             "包含当前角色背包",
             "When enabled, uniques currently carried in your inventory (not yet stashed) are also counted as owned.",
             "开启后，当前背包中已捡起但尚未存仓的同名传奇也会视作已拥有，不再重复提醒。"),
+        ["uniqueStash"] = new(
+            "Unique Stash Enhancements",
+            "传奇仓库增强",
+            "Optional convenience features for your Unique Stash Tab (off by default). You can also run /uniques maxroll at any time to max-roll all uniques currently in your Unique Stash Tab.",
+            "传奇仓库页专属便利功能（默认关闭）。也可随时使用 /uniques maxroll 将传奇仓库内已有装备一键满 Roll。"),
+        ["uniqueStash.infiniteWithdraw"] = new(
+            "Infinite withdraw (copy on take)",
+            "取出不减原件（复制取出）",
+            "When enabled, left-clicking or Ctrl+clicking an item out of your Unique Stash Tab creates a copy in your cursor/inventory without removing the original.",
+            "开启后，从传奇仓库页左键拿起或 Ctrl+左键取出装备时不会减少仓库原件，相当于取出一份复制品；需要真正移除原件时关闭即可。"),
+        ["uniqueStash.autoMaxRollOnDeposit"] = new(
+            "Auto-identify & max-roll on deposit",
+            "存入自动鉴定并满 Roll",
+            "When enabled, uniques placed into your Unique Stash Tab are automatically identified and max-rolled (including corrupted uniques, preserving selector stats like Timeless Jewel seeds and rolling lower-is-better stats to their minimum).",
+            "开启后，存入传奇仓库页的传奇装备会自动鉴定并将词缀与护甲基底防御拉至最优满 Roll（含已腐化传奇，并自动保留永恒珠宝种子等选型词缀与负面最低值）。"),
     };
 
     static readonly Dictionary<string, (string En, string Zh)> ColorOptions = new(StringComparer.Ordinal)
@@ -321,6 +343,20 @@ public sealed partial class UniqueTrackerMod
             {
                 root["description"] = wantDesc;
                 changed = true;
+            }
+            if (root["recommended"] is JsonArray recs)
+            {
+                foreach (var entry in recs)
+                {
+                    if (entry is not JsonObject recObj || (string?)recObj["id"] is not { } recId) continue;
+                    if (!RecommendedReasons.TryGetValue(recId, out var pair)) continue;
+                    string wantReason = zh ? pair.Zh : pair.En;
+                    if ((string?)recObj["reason"] != wantReason)
+                    {
+                        recObj["reason"] = wantReason;
+                        changed = true;
+                    }
+                }
             }
             if (!changed) return;
             File.WriteAllText(path, root.ToJsonString(WaypointWriteOptions) + "\n", new UTF8Encoding(false));
