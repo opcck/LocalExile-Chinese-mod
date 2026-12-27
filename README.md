@@ -11,11 +11,12 @@ Self-hosted community mod collection for [LocalExile](https://github.com/LocalEx
 |---|---|---|---|
 | [`uniquetracker`](mods/uniquetracker/README.md) | 传奇收集追踪 (Unique Collection Tracker) | `1.1.0` | 高亮掉落的未拥有传奇装备，支持自定义地面光柱、小地图图标与聊天框播报。 / Highlights dropped unique items missing from your Unique Stash Tab with configurable ground beams, minimap icons, and chat alerts. |
 | [`dropfilter`](mods/dropfilter/README.md) | 服务端掉落过滤 (Server Drop Filter) | `1.1.0` | 在掉落写入地面与发包前按客户端 `.filter` 规则过滤，直接拦截隐藏物品以大幅减轻卡顿与服务端负担。 / Evaluates your active client `.filter` file on the server before drops are created, suppressing hidden items to eliminate client lag and server ground-item overhead. |
+| [`infinitestash`](mods/infinitestash/README.md) | 仓库取出不减 (Stash Copy Withdraw) | `1.0.0` | 按仓库页名标记、文件夹标记、仓库页类型或 `/infstash` 指令指定任意仓库页为“取出不减少”模式，取出物品时复制原件而非扣除，覆盖全类型仓库页与堆叠/拆分/快捷取出。 / Keep original items when withdrawing from selected stash tabs—copies items instead of removing them, matched by tab name marker, folder marker, tab type, or `/infstash` commands across all stash types. |
 
 ## Installation / 安装方式
 
 1. Open **Waypoint** → **Mods** → **Browse** (or **Community mods**).
-2. Search for the mod name (`Unique Collection Tracker` / `Server Drop Filter`) and click **Install**.
+2. Search for the mod name (`Unique Collection Tracker` / `Server Drop Filter` / `Stash Copy Withdraw`) and click **Install**.
 3. Alternatively, download `<id>-<version>.zip` from [Releases](../../releases) and extract it to `Mods/Binaries/<id>/`.
 
 ## Maintainer Workflow / 维护与发版

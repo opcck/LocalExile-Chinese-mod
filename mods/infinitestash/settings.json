@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "settings": {
+    "enabled": {
+      "type": "bool",
+      "default": true,
+      "label": "开启仓库取出不减 / Enable Stash Copy Withdraw",
+      "description": "开启后，从命中规则的仓库页取出物品时仅复制一份给鼠标或背包，仓库原件保持不变。 / When enabled, withdrawing items from matched stash tabs creates a copy in your cursor or inventory without removing the original."
+    },
+    "language": {
+      "type": "choice",
+      "default": "auto",
+      "label": "语言 / Language",
+      "description": "设置模组名称、Waypoint 设置面板与 /infstash 聊天指令的显示语言；自动模式默认跟随 Waypoint 语言设置。 / Display language for mod title, Waypoint settings, and /infstash chat replies. Auto follows Waypoint's Language setting.",
+      "options": [
+        { "value": "auto", "label": "跟随 Waypoint（自动） / Follow Waypoint (Auto)" },
+        { "value": "zh", "label": "简体中文（opcck汉化）" },
+        { "value": "en", "label": "English" }
+      ]
+    },
+    "matching": {
+      "type": "group",
+      "label": "仓库页匹配规则 / Tab Matching Rules",
+      "description": "任意一条规则命中即对该仓库页（含地图/传奇/裂隙隐藏子页）启用取出不减；游戏内也可用 /infstash 指令单独开关任意页。 / Any matching rule enables copy-on-withdraw for that tab (including Map, Unique, and Breach child pages). You can also toggle individual tabs in-game with /infstash.",
+      "settings": {
+        "nameMarkers": {
+          "type": "text",
+          "default": "*",
+          "label": "仓库页名称标记 / Tab name markers",
+          "description": "仓库页名称包含任意标记即启用取出不减（不区分大小写），多个标记可用逗号分隔（例如 *, ∞）；留空则关闭名称标记匹配。 / Any tab whose name contains one of these markers (case-insensitive) keeps originals on withdraw. Separate multiple markers with commas (e.g. *, ∞). Leave empty to disable name matching."
+        },
+        "matchFolderMarker": {
+          "type": "bool",
+          "default": true,
+          "label": "同步匹配文件夹名称标记 / Match parent folder markers",
+          "description": "当仓库页所在的文件夹名称包含上述标记时，文件夹内所有仓库页自动启用取出不减（适合无法直接改名的初始普通页 1/2/3/4）。 / When a tab sits inside a stash folder whose name contains a marker, all tabs in that folder keep originals on withdraw (handy for non-renameable starter normal tabs)."
+        },
+        "infiniteTabTypes": {
+          "type": "choices",
+          "default": [],
+          "label": "按固定仓库页类型启用 / Always-keep tab types",
+          "description": "可选：勾选的仓库页类型无需加标记即自动启用取出不减（默认全不选，仅按页名标记、文件夹标记或 /infstash 指令生效）。 / Optional: selected tab types always keep originals on withdraw without needing a name marker (empty by default).",
+          "options": [
+            { "value": "normal", "label": "普通仓库页 / Normal Stash" },
+            { "value": "premium", "label": "高级仓库页 / Premium Stash" },
+            { "value": "quad", "label": "高级大仓库页 / Quad Stash" },
+            { "value": "currency", "label": "通货仓库页 / Currency Stash" },
+            { "value": "map", "label": "地图仓库页 / Map Stash" },
+            { "value": "fragment", "label": "碎片仓库页 / Fragment Stash" },
+            { "value": "divination", "label": "命运卡仓库页 / Divination Card Stash" },
+            { "value": "essence", "label": "精华仓库页 / Essence Stash" },
+            { "value": "delve", "label": "掘狱（化石）仓库页 / Delve Stash" },
+            { "value": "blight", "label": "枯疫（圣油）仓库页 / Blight Stash" },
+            { "value": "delirium", "label": "谵妄仓库页 / Delirium Stash" },
+            { "value": "ultimatum", "label": "最后通牒仓库页 / Ultimatum Stash" },
+            { "value": "unique", "label": "传奇仓库页 / Unique Stash" },
+            { "value": "flask", "label": "药剂仓库页 / Flask Stash" },
+            { "value": "gem", "label": "技能石仓库页 / Gem Stash" },
+            { "value": "breach", "label": "裂隙仓库页 / Breach Stash" }
+          ]
+        }
+      }
+    },
+    "behavior": {
+      "type": "group",
+      "label": "取出行为与安全保护 / Withdrawal & Safety",
+      "description": "控制批量取出上限、制造槽防卡保护与公会仓库权限。 / Controls bulk-take caps, crafting-slot safety, and guild stash eligibility.",
+      "settings": {
+        "bulkTakeMode": {
+          "type": "choice",
+          "default": "capped",
+          "label": "Ctrl + 右键批量取出模式 / Ctrl + Right-Click bulk mode",
+          "description": "防止在取出不减页按 Ctrl + 右键时陷入死循环或一次塞爆整个背包。 / Prevents infinite loops or accidentally flooding your entire inventory on Ctrl + Right-Click.",
+          "options": [
+            { "value": "oneStack", "label": "仅复制 1 组（最防手滑） / Copy 1 stack only" },
+            { "value": "capped", "label": "最多复制下方指定组数（推荐） / Cap at max stacks below (Recommended)" },
+            { "value": "fillInventory", "label": "尽量填满当前背包 / Fill available inventory space" }
+          ]
+        },
+        "bulkMaxStacks": {
+          "type": "integer",
+          "default": 10,
+          "min": 1,
+          "max": 60,
+          "step": 1,
+          "label": "Ctrl + 右键最大复制组数 / Max stacks per Ctrl + Right-Click",
+          "description": "仅在批量取出模式设为“最多复制指定组数”时生效（实际数量不会超过该格当前原堆叠数）。 / Used when bulk mode is set to Capped (never exceeds the source slot's current stack size)."
+        },
+        "excludeCraftingSlots": {
+          "type": "bool",
+          "default": true,
+          "label": "排除制造槽与涂油槽（防卡装备） / Exclude crafting & anoint slots",
+          "description": "推荐开启：通货/精华页中间制造槽与枯疫页涂油装备槽/输入槽仍走正常取出，避免洗完装备卡在槽内无法移出（通货页底部 14 个自由通货格不受影响）。 / Recommended: crafting slots (Currency/Essence/Blight) and Blight anoint input slots withdraw normally so finished gear never gets stuck. Bottom currency overflow slots still copy on withdraw."
+        },
+        "allowGuildStash": {
+          "type": "bool",
+          "default": false,
+          "label": "允许对公会仓库生效 / Allow Guild Stash tabs",
+          "description": "默认仅对个人仓库生效；开启后对具备管理权限的公会仓库页也生效（异步交易商店仓库永久禁止）。 / Off by default (personal stash only). When enabled, also applies to Guild Stash tabs when you have guild stash permissions. Merchant trade tabs are never affected."
+        }
+      }
+    }
+  }
+}
