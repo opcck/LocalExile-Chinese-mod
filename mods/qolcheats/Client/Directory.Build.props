@@ -1,3 +1,0 @@
-<Project>
-  <!-- Stops MSBuild from importing any parent server Directory.Build.props. -->
-</Project>

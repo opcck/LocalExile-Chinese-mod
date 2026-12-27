@@ -1,9 +1,9 @@
 using GameServer.Modding;
 
 /// <summary>
-/// QoL Cheats (qolcheats): modular quality-of-life suite for LocalExile combining server scripts with an optional
-/// LECE client half. Each feature lives in its own server/client module and syncs live client toggles via
-/// <see cref="QolCheatsBridge"/>.
+/// QoL Cheats (qolcheats): modular pure-server quality-of-life & cheat suite for LocalExile.
+/// Currently includes Repeatable Skill Coin Gem Imbuing (including cursor command reroll for corrupted/level 21 gems)
+/// and Stash Copy Withdraw.
 /// </summary>
 public sealed partial class QolCheatsMod : IMod, IDisposable
 {
@@ -22,9 +22,8 @@ public sealed partial class QolCheatsMod : IMod, IDisposable
     IModContext? _mod;
     Choices _choices = new(
         "auto",
-        new(true, false, 20),
+        new(true, true, 20),
         new(true, "*", true, [], "capped", 10, true, false));
-    QolCheatsBridge? _bridge;
     QolCheatsGemImbue? _gemImbue;
     QolCheatsStashCopy? _stashCopy;
     bool _autoChinese;
@@ -45,44 +44,34 @@ public sealed partial class QolCheatsMod : IMod, IDisposable
         SyncWaypointFiles(mod.Folder);
         StartWaypointLanguageWatch(mod.Folder);
 
-        _bridge = new QolCheatsBridge(id, BuildClientConfig);
-        _bridge.Register();
-
-        _gemImbue = new QolCheatsGemImbue(id, () => _choices.GemImbue, mod.Log);
+        _gemImbue = new QolCheatsGemImbue(id, () => _choices.GemImbue, () => UseChinese, mod.Log);
         _gemImbue.Register();
 
         _stashCopy = new QolCheatsStashCopy(id, () => _choices.StashCopy, () => UseChinese);
         _stashCopy.Register();
 
         GameEvents.Command(id, "qolcheats",
-            "/qolcheats [status | imbue on|off | keepuncorrupted on|off | minlevel <1-21> | stash ...]",
+            "/qolcheats [status | reroll [red|green|blue] | imbue on|off | keepuncorrupted on|off | minlevel <1-21> | stash ...]",
             HandleCommand);
 
         mod.Log($"loaded (imbue={_choices.GemImbue.Enabled}/keepUncorrupted={_choices.GemImbue.KeepUncorrupted}/minLvl={_choices.GemImbue.MinGemLevel}, " +
             $"stashCopy={_choices.StashCopy.Enabled}/markers=[{string.Join(", ", _stashCopy.Markers)}]/types={_stashCopy.TabTypeRuleCount}, " +
             $"lang={_choices.Language}:{(UseChinese ? "zh" : "en")})");
-
-        _bridge.BroadcastToInGamePlayers();
     }
 
     public void Dispose()
     {
         _disposed = true;
         StopWaypointLanguageWatch();
-        _bridge?.BroadcastDisabledToInGamePlayers();
-        _bridge = null;
         _gemImbue = null;
         _stashCopy = null;
         _mod = null;
     }
 
-    QolCheatsClientConfig BuildClientConfig() => new(
-        CoinAllowCorrupted: !_disposed && _choices.GemImbue.Enabled);
-
     static Choices NormalizeChoices(Choices raw)
     {
         string lang = string.IsNullOrWhiteSpace(raw.Language) ? "auto" : raw.Language.Trim();
-        var imbue = raw.GemImbue ?? new GemImbueSettings(true, false, 20);
+        var imbue = raw.GemImbue ?? new GemImbueSettings(true, true, 20);
         imbue = imbue with { MinGemLevel = Math.Clamp(imbue.MinGemLevel, 1, 21) };
 
         var stash = raw.StashCopy ?? new StashCopySettings(true, "*", true, [], "capped", 10, true, false);
@@ -108,6 +97,12 @@ public sealed partial class QolCheatsMod : IMod, IDisposable
         string sub = args[0].ToLowerInvariant();
         switch (sub)
         {
+            case "reroll":
+            case "roll":
+                if (_gemImbue is not null)
+                    await _gemImbue.HandleCursorRerollCommandAsync(player, args.Length > 1 ? args[1] : null);
+                return;
+
             case "imbue":
                 if (args.Length < 2 || !TryParseOnOff(args[1], out bool imbueOn))
                 {
@@ -167,8 +162,8 @@ public sealed partial class QolCheatsMod : IMod, IDisposable
 
             default:
                 await Reply(player, zh
-                    ? "[体验优化作弊版] 指令：/qolcheats [status | imbue on|off | keepuncorrupted on|off | minlevel <1-21> | stash on|off] 或 /stashcopy"
-                    : "[QoL Cheats] Commands: /qolcheats [status | imbue on|off | keepuncorrupted on|off | minlevel <1-21> | stash on|off] or /stashcopy");
+                    ? "[体验优化作弊版] 指令：/qolcheats [status | reroll [红|绿|蓝] | imbue on|off | keepuncorrupted on|off | minlevel <1-21> | stash on|off] 或 /stashcopy"
+                    : "[QoL Cheats] Commands: /qolcheats [status | reroll [red|green|blue] | imbue on|off | keepuncorrupted on|off | minlevel <1-21> | stash on|off] or /stashcopy");
                 return;
         }
     }
@@ -177,7 +172,6 @@ public sealed partial class QolCheatsMod : IMod, IDisposable
     {
         _choices = NormalizeChoices(next);
         _stashCopy?.RefreshParsedRules();
-        _bridge?.BroadcastToInGamePlayers();
         try { _mod?.SaveSettings(_choices); }
         catch { }
     }

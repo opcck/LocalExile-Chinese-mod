@@ -7,7 +7,11 @@ using GameServer.Core.Protocol.Instance;
 /// deterministic regardless of mod load or hot-reload order with the official Mirage mod, and also registers a
 /// GameEvents.CurrencyUse handler for Hinekora's Lock previews / standalone setups.
 /// </summary>
-internal sealed class QolCheatsGemImbue(string modId, Func<QolCheatsMod.GemImbueSettings> getSettings, Action<string> log)
+internal sealed class QolCheatsGemImbue(
+    string modId,
+    Func<QolCheatsMod.GemImbueSettings> getSettings,
+    Func<bool> useChinese,
+    Action<string> log)
 {
     internal const string CoinOfPower = "Metadata/Items/Currency/CurrencyWishSupportGemRed";
     internal const string CoinOfSkill = "Metadata/Items/Currency/CurrencyWishSupportGemGreen";
@@ -306,6 +310,193 @@ internal sealed class QolCheatsGemImbue(string modId, Func<QolCheatsMod.GemImbue
         }
         return pool;
     }
+
+    // ── /qolcheats reroll [red|green|blue] (supports corrupted & level 21 gems on cursor) ─────────────────────
+
+    internal static bool TryParseCoinColourArg(string? raw, out int colour)
+    {
+        colour = 0;
+        if (string.IsNullOrWhiteSpace(raw)) return true;
+        switch (raw.Trim().ToLowerInvariant())
+        {
+            case "red" or "r" or "str" or "strength" or "power" or "红" or "力量":
+                colour = 1;
+                return true;
+            case "green" or "g" or "dex" or "dexterity" or "skill" or "绿" or "技能" or "技巧":
+                colour = 2;
+                return true;
+            case "blue" or "b" or "int" or "intelligence" or "knowledge" or "蓝" or "知识":
+                colour = 3;
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    public async Task HandleCursorRerollCommandAsync(Player player, string? colourArg)
+    {
+        if (player.Closed || player.LeavingArea || player.PlayerLife == 0 || !player.Connection.PlayerSent)
+            return;
+
+        var settings = getSettings();
+        if (!settings.Enabled)
+        {
+            await Tell(player,
+                "[体验优化作弊版] 技能硬币重复刷新当前已关闭，请先开启后再使用。",
+                "[QoL Cheats] Repeatable Skill Coin imbuing is currently disabled.");
+            return;
+        }
+
+        if (!TryParseCoinColourArg(colourArg, out int wantedColour))
+        {
+            await Tell(player,
+                "[体验优化作弊版] 用法：鼠标拿起技能石后输入 /qolcheats reroll [红|绿|蓝]（或 red/green/blue，省略自动匹配硬币）。",
+                "[QoL Cheats] Usage: hold a skill gem on your cursor and run /qolcheats reroll [red|green|blue].");
+            return;
+        }
+
+        var items = Game.ItemsOf(player);
+        var cursorItems = items.Items(PlayerInventories.Cursor);
+        if (cursorItems.Count != 1)
+        {
+            await Tell(player,
+                "[体验优化作弊版] 请先用鼠标拿起要重滚词条的技能石（含已腐化/21级技能石），再输入 /qolcheats reroll。",
+                "[QoL Cheats] Pick up the target skill gem onto your cursor first (works on corrupted/level 21 gems), then run /qolcheats reroll.");
+            return;
+        }
+
+        var target = cursorItems[0];
+        var stash = Game.StashOf(player);
+        if (!TryFindAvailableCoin(player, items, stash, wantedColour,
+                out var coinSpot, out var coinItem, out var coinType, out int resolvedColour, out string coinName))
+        {
+            string needZh = wantedColour switch { 1 => "力量硬币", 2 => "技能硬币", 3 => "知识硬币", _ => "任意技能硬币（力量/技能/知识）" };
+            string needEn = wantedColour switch { 1 => "Coin of Power", 2 => "Coin of Skill", 3 => "Coin of Knowledge", _ => "any Skill Coin (Power/Skill/Knowledge)" };
+            await Tell(player,
+                $"[体验优化作弊版] 背包或当前已打开仓库中未找到可用的{needZh}。",
+                $"[QoL Cheats] No usable {needEn} found in your inventory or open stash.");
+            return;
+        }
+
+        if (GameEvents.FirstCurrencyRefusal(player, target.Item, coinItem.Item.TypeHash) is not null)
+            return;
+
+        bool foreseeing = target.Item.Foreseeing;
+        var rng = foreseeing ? ItemRolls.ForeseeRandom(target.Item, coinItem.Item.TypeHash) : Game.AreaRng(player);
+        var (next, refusal, _, pickedName) = EvaluateImbue(player, target.Item, resolvedColour, coinName, settings, rng);
+        if (next is null)
+        {
+            await Tell(player,
+                $"[体验优化作弊版] 重滚失败：{refusal}",
+                $"[QoL Cheats] Reroll failed: {refusal}");
+            return;
+        }
+
+        var cursorSpot = new ItemMoves.Spot(null, PlayerInventories.Cursor, target.Id);
+        var applied = ItemMoves.Use(items, stash, coinSpot, cursorSpot, next, held: null);
+        if (applied is not var (left, changed, _) || changed is null)
+            return;
+
+        List<InventoryItem> usedNow = left is { } l ? [l] : [];
+        string spent = $"{coinName} used" + (left is null ? ", stack gone" : $", {left.Item.StackSize} left");
+        await SendItemPlace(player, items, stash, coinSpot, [coinSpot.Id], usedNow, spent);
+        await SendItemPlace(player, items, stash, cursorSpot, [cursorSpot.Id], [changed], $"cursor gem {cursorSpot.Id} rerolled");
+        await Program.Send(player, InstanceItems.ItemUsed(coinType.Hash, SourceInventoryId(stash, coinSpot), coinSpot.Id),
+            $"0x0263 qolcheats {coinName} used via /qolcheats reroll");
+
+        string gemName = Game.ItemsFor(player).ByHash(target.Item.TypeHash)?.Name ?? "Gem";
+        log($"{Program.CharacterName(player)} rerolls cursor {gemName} -> {pickedName} ({coinName}, corrupted={next.Corrupted})");
+        await Tell(player,
+            $"[体验优化作弊版] 已消耗 1 枚{CoinNameZh(resolvedColour)}，{gemName} 灌注词条已刷新为：{pickedName}",
+            $"[QoL Cheats] Spent 1 {coinName}: {gemName} imbued with {pickedName}.");
+    }
+
+    static bool TryFindAvailableCoin(
+        Player player,
+        PlayerInventories items,
+        AccountStash stash,
+        int wantedColour,
+        out ItemMoves.Spot coinSpot,
+        out InventoryItem coinItem,
+        out ItemCatalog.BaseType coinType,
+        out int colour,
+        out string coinName)
+    {
+        coinSpot = default;
+        coinItem = null!;
+        coinType = null!;
+        colour = 0;
+        coinName = "";
+
+        var catalog = Game.ItemsFor(player);
+        bool Matches(InventoryItem candidate, out ItemCatalog.BaseType matchedType, out int c, out string name)
+        {
+            matchedType = catalog.ByHash(candidate.Item.TypeHash)!;
+            if (matchedType is not null
+                && TryGetCoinSpec(matchedType.Id, out c, out name)
+                && (wantedColour == 0 || c == wantedColour))
+                return true;
+            c = 0;
+            name = "";
+            return false;
+        }
+
+        byte[] rows = [PlayerInventories.MainInventory, PlayerInventories.ExpandedInventory];
+        foreach (byte row in rows)
+        {
+            foreach (var entry in items.Items(row))
+            {
+                if (items.IsOffered(entry.Id) || entry.Item.Stolen || entry.Item.Reservation is not null)
+                    continue;
+                if (Matches(entry, out var t, out int c, out string name))
+                {
+                    coinSpot = new ItemMoves.Spot(null, row, entry.Id);
+                    coinItem = entry;
+                    coinType = t;
+                    colour = c;
+                    coinName = name;
+                    return true;
+                }
+            }
+        }
+
+        if (Game.StashItemsUsable(player))
+        {
+            for (int tab = 0; tab < stash.Count; tab++)
+            {
+                if (!stash.IsShownTab(tab) || !Game.HasTabSent(player, stash, tab)
+                    || stash.IsPublic(tab) || stash.TabType(tab) is StashRules.Trade or StashRules.Folder)
+                    continue;
+                foreach (var entry in stash.Inventory(tab).Items)
+                {
+                    if (entry.Item.Stolen || entry.Item.Reservation is not null)
+                        continue;
+                    if (Matches(entry, out var t, out int c, out string name))
+                    {
+                        coinSpot = new ItemMoves.Spot(tab, 0, entry.Id);
+                        coinItem = entry;
+                        coinType = t;
+                        colour = c;
+                        coinName = name;
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    static string CoinNameZh(int colour) => colour switch
+    {
+        1 => "力量硬币",
+        2 => "技能硬币",
+        3 => "知识硬币",
+        _ => "技能硬币",
+    };
+
+    Task Tell(Player player, string zh, string en) =>
+        Program.PlayerOf(player).Tell(useChinese() ? zh : en);
 
     // ── Helpers for 0x0072 source lookup & packets ────────────────────────────────────────────────────────────
 

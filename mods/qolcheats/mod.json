@@ -1,9 +1,9 @@
 {
   "id": "qolcheats",
   "name": "体验优化作弊版 (QoL Cheats)",
-  "description": "体验优化作弊合集：技能硬币无限重滚（含已腐化/21级）与指定仓库页取出不减。 / QoL cheat pack: repeatable Skill Coin gem imbuing (corrupted/lvl 21) and copy-on-withdraw stash tabs.",
+  "description": "体验优化作弊合集：技能硬币免腐化无限重滚（已腐化/21级支持指令重滚）与指定仓库页取出不减。 / QoL cheat pack: repeatable non-corrupting Skill Coin imbuing (command reroll for corrupted/lvl 21) and copy-on-withdraw stash tabs.",
   "author": "opcck",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "compatibleClientVersions": [
     "0.10.0-beta"
   ],
@@ -11,21 +11,5 @@
   "depends": [
     "Game"
   ],
-  "leagues": "all",
-  "nativeClient": {
-    "required": false,
-    "sdkVersionRange": ">=1.8.0 <2.0.0",
-    "supportedBuilds": [
-      "3.29.3c",
-      "3.29.3d"
-    ],
-    "assembly": "qolcheats.Client.dll",
-    "rawAccess": true,
-    "rawAccessJustification": "Single Pre-hook on FUN_141f85210 (RVA 0x1F85210, exact 32-byte prologue verified) to allow the 3.29 client's add_built_in_support currency action to target already-corrupted gems when the repeatable Skill Coin imbuing feature is enabled.",
-    "serverHalf": {
-      "id": "qolcheats",
-      "minVersion": "1.0.0",
-      "supportsGracefulFallback": true
-    }
-  }
+  "leagues": "all"
 }

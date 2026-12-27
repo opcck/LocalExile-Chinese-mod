@@ -20,14 +20,14 @@
         "enabled": {
           "type": "bool",
           "label": "开启重复刷新 / Enable repeatable imbuing",
-          "description": "支持对已灌注、已腐化与 21 级技能石无限次覆盖刷新词条（支持按住 Shift 连续点）。 / Allows rerolling already-imbued, corrupted, and level 21 gems (supports Shift-click).",
+          "description": "未腐化技能石可直接右键/按住 Shift 无限重滚；已腐化或 21 级技能石请拿起后输入 /qolcheats reroll。 / Right-click or Shift-click uncorrupted gems to reroll; for corrupted/lvl 21 gems, hold on cursor and run /qolcheats reroll.",
           "default": true
         },
         "keepUncorrupted": {
           "type": "bool",
           "label": "灌注时不腐化技能石 / Keep gem uncorrupted",
-          "description": "开启后，给未腐化技能石灌注时不会将其变为已腐化。 / Imbuing an uncorrupted gem keeps it uncorrupted.",
-          "default": false
+          "description": "默认开启，灌注未腐化技能石时不腐化，方便持续右键重滚。 / On by default so uncorrupted gems stay uncorrupted for direct right-click rerolling.",
+          "default": true
         },
         "minGemLevel": {
           "type": "integer",

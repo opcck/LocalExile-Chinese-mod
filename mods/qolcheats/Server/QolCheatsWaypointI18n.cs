@@ -10,8 +10,8 @@ public sealed partial class QolCheatsMod
 
     const string ManifestNameEn = "QoL Cheats";
     const string ManifestNameZh = "体验优化作弊版 (QoL Cheats)";
-    const string ManifestDescEn = "QoL cheat pack: repeatable Skill Coin gem imbuing (corrupted/lvl 21) and copy-on-withdraw stash tabs.";
-    const string ManifestDescZh = "体验优化作弊合集：技能硬币无限重滚（含已腐化/21级）与指定仓库页取出不减。";
+    const string ManifestDescEn = "QoL cheat pack: repeatable non-corrupting Skill Coin imbuing (command reroll for corrupted/lvl 21) and copy-on-withdraw stash tabs.";
+    const string ManifestDescZh = "体验优化作弊合集：技能硬币免腐化无限重滚（已腐化/21级支持指令重滚）与指定仓库页取出不减。";
 
     static readonly JsonSerializerOptions WaypointWriteOptions = new()
     {
@@ -34,13 +34,13 @@ public sealed partial class QolCheatsMod
         ["gemImbue.enabled"] = new(
             "Enable repeatable imbuing",
             "开启重复刷新",
-            "Allows rerolling already-imbued, corrupted, and level 21 gems (supports Shift-click).",
-            "支持对已灌注、已腐化与 21 级技能石无限次覆盖刷新词条（支持按住 Shift 连续点）。"),
+            "Right-click or Shift-click uncorrupted gems to reroll; for corrupted/lvl 21 gems, hold on cursor and run /qolcheats reroll.",
+            "未腐化技能石可直接右键/按住 Shift 无限重滚；已腐化或 21 级技能石请拿起后输入 /qolcheats reroll。"),
         ["gemImbue.keepUncorrupted"] = new(
             "Keep gem uncorrupted",
             "灌注时不腐化技能石",
-            "Imbuing an uncorrupted gem keeps it uncorrupted.",
-            "开启后，给未腐化技能石灌注时不会将其变为已腐化。"),
+            "On by default so uncorrupted gems stay uncorrupted for direct right-click rerolling.",
+            "默认开启，灌注未腐化技能石时不腐化，方便持续右键重滚。"),
         ["gemImbue.minGemLevel"] = new(
             "Minimum gem level",
             "最低技能石等级",
