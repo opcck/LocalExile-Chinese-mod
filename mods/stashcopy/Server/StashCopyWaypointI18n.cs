@@ -4,14 +4,14 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-public sealed partial class InfiniteStashMod
+public sealed partial class StashCopyMod
 {
     sealed record SettingText(string EnLabel, string ZhLabel, string? EnDesc = null, string? ZhDesc = null);
 
     const string ManifestNameEn = "Stash Copy Withdraw";
     const string ManifestNameZh = "仓库取出不减 (Stash Copy Withdraw)";
-    const string ManifestDescEn = "Keep original items when withdrawing from selected stash tabs—copies items instead of removing them, matched by tab name marker, folder marker, tab type, or /infstash commands across all stash types.";
-    const string ManifestDescZh = "按仓库页名标记、文件夹标记、仓库页类型或 /infstash 指令指定任意仓库页为“取出不减少”模式，取出物品时复制原件而非扣除，覆盖全类型仓库页与堆叠/拆分/快捷取出。";
+    const string ManifestDescEn = "Keep original items when withdrawing from selected stash tabs—copies items instead of removing them, matched by tab name marker, folder marker, tab type, or /stashcopy commands across all stash types.";
+    const string ManifestDescZh = "按仓库页名标记、文件夹标记、仓库页类型或 /stashcopy 指令指定任意仓库页为“取出不减少”模式，取出物品时复制原件而非扣除，覆盖全类型仓库页与堆叠/拆分/快捷取出。";
 
     static readonly JsonSerializerOptions WaypointWriteOptions = new()
     {
@@ -29,13 +29,13 @@ public sealed partial class InfiniteStashMod
         ["language"] = new(
             "Language / 语言",
             "Language / 语言",
-            "Display language for mod title, Waypoint settings, and /infstash chat replies. Auto follows Waypoint's Language setting.",
-            "设置模组名称、Waypoint 设置面板与 /infstash 聊天指令的显示语言；自动模式默认跟随 Waypoint 语言设置。"),
+            "Display language for mod title, Waypoint settings, and /stashcopy chat replies. Auto follows Waypoint's Language setting.",
+            "设置模组名称、Waypoint 设置面板与 /stashcopy 聊天指令的显示语言；自动模式默认跟随 Waypoint 语言设置。"),
         ["matching"] = new(
             "Tab Matching Rules",
             "仓库页匹配规则",
-            "Any matching rule enables copy-on-withdraw for that tab (including Map, Unique, and Breach child pages). You can also toggle individual tabs in-game with /infstash.",
-            "任意一条规则命中即对该仓库页（含地图/传奇/裂隙隐藏子页）启用取出不减；游戏内也可用 /infstash 指令单独开关任意页。"),
+            "Any matching rule enables copy-on-withdraw for that tab (including Map, Unique, and Breach child pages). You can also toggle individual tabs in-game with /stashcopy.",
+            "任意一条规则命中即对该仓库页（含地图/传奇/裂隙隐藏子页）启用取出不减；游戏内也可用 /stashcopy 指令单独开关任意页。"),
         ["matching.nameMarkers"] = new(
             "Tab name markers",
             "仓库页名称标记",
@@ -50,7 +50,7 @@ public sealed partial class InfiniteStashMod
             "Always-keep tab types",
             "按固定仓库页类型启用",
             "Optional: selected tab types always keep originals on withdraw without needing a name marker (empty by default).",
-            "可选：勾选的仓库页类型无需加标记即自动启用取出不减（默认全不选，仅按页名标记、文件夹标记或 /infstash 指令生效）。"),
+            "可选：勾选的仓库页类型无需加标记即自动启用取出不减（默认全不选，仅按页名标记、文件夹标记或 /stashcopy 指令生效）。"),
         ["behavior"] = new(
             "Withdrawal & Safety",
             "取出行为与安全保护",

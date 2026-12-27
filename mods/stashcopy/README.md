@@ -1,8 +1,8 @@
 # 仓库取出不减 (Stash Copy Withdraw)
 
-按仓库页名标记、文件夹标记、仓库页类型或 `/infstash` 指令指定任意仓库页为“取出不减少”模式的纯服务端模组（取出物品时复制原件而非扣除，无需 LECE，零战斗/刷图热路径开销）。
+按仓库页名标记、文件夹标记、仓库页类型或 `/stashcopy` 指令指定任意仓库页为“取出不减少”模式的纯服务端模组（取出物品时复制原件而非扣除，无需 LECE，零战斗/刷图热路径开销）。
 
-A pure server-side LocalExile mod that keeps original items intact when withdrawing from selected stash tabs—copying items instead of removing them, matched by tab name marker, folder marker, tab type, or `/infstash` commands, with zero client-mod dependencies and zero gameplay hot-path overhead.
+A pure server-side LocalExile mod that keeps original items intact when withdrawing from selected stash tabs—copying items instead of removing them, matched by tab name marker, folder marker, tab type, or `/stashcopy` commands, with zero client-mod dependencies and zero gameplay hot-path overhead.
 
 ## 使用方式 / How to Use
 
@@ -12,11 +12,11 @@ A pure server-side LocalExile mod that keeps original items intact when withdraw
 2. **文件夹名称标记**：将无法重命名的初始普通页（`1/2/3/4`）或任意仓库页拖入名称包含 `*` 的仓库文件夹中，文件夹内所有页自动生效，移出即恢复。
 3. **固定仓库页类型**：可在 Waypoint 设置中勾选指定仓库页类型（如通货页、碎片页等）永久生效。
 4. **游戏内聊天指令（按联盟保存）**：
-   - `/infstash` 或 `/infstash toggle`：一键切换当前最后访问仓库页的取出不减状态
-   - `/infstash list`：列出个人仓库全部可见页与生效原因
-   - `/infstash add <页编号或名称>` / `/infstash remove <页编号或名称>`：指定增删单页
-   - `/infstash clear`：清空当前联盟的手动指令列表
-   - `/infstash status`：查看当前配置与生效统计
+   - `/stashcopy` 或 `/stashcopy toggle`：一键切换当前最后访问仓库页的取出不减状态
+   - `/stashcopy list`：列出个人仓库全部可见页与生效原因
+   - `/stashcopy add <页编号或名称>` / `/stashcopy remove <页编号或名称>`：指定增删单页
+   - `/stashcopy clear`：清空当前联盟的手动指令列表
+   - `/stashcopy status`：查看当前配置与生效统计
 
 ## 覆盖范围与安全保护 / Coverage & Safeguards
 

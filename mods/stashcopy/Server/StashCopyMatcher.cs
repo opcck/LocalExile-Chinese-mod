@@ -2,10 +2,10 @@ using System.Globalization;
 using GameServer.Core.Protocol.Instance;
 
 /// <summary>
-/// Pure matching, tab hierarchy resolution, item clone hygiene, and bulk-cap helpers for Stash Copy Withdraw (infinitestash).
+/// Pure matching, tab hierarchy resolution, item clone hygiene, and bulk-cap helpers for Stash Copy Withdraw (stashcopy).
 /// Kept side-effect free so every edge case can be verified deterministically.
 /// </summary>
-public static class InfiniteStashMatcher
+public static class StashCopyMatcher
 {
     public enum MatchReason
     {

@@ -3,17 +3,17 @@ using GameServer.Core.Protocol.Instance;
 using GameServer.Modding;
 
 /// <summary>
-/// Stash Copy Withdraw (infinitestash): keeps original items intact when withdrawing from selected stash tabs across all stash types.
+/// Stash Copy Withdraw (stashcopy): keeps original items intact when withdrawing from selected stash tabs across all stash types.
 /// Tabs are matched by name marker (default "*"), parent folder marker, optional fixed tab types, or per-league
-/// /infstash chat commands stored in AccountStash.ModuleData.
+/// /stashcopy chat commands stored in AccountStash.ModuleData.
 /// </summary>
-public sealed partial class InfiniteStashMod : IMod, IDisposable
+public sealed partial class StashCopyMod : IMod, IDisposable
 {
     sealed record MatchingSettings(string NameMarkers, bool MatchFolderMarker, string[] InfiniteTabTypes);
     sealed record BehaviorSettings(string BulkTakeMode, int BulkMaxStacks, bool ExcludeCraftingSlots, bool AllowGuildStash);
     sealed record Choices(bool Enabled, string Language, MatchingSettings Matching, BehaviorSettings Behavior);
 
-    const string ManualTabsModuleKey = "infinitestash.tabs.v1";
+    const string ManualTabsModuleKey = "stashcopy.tabs.v1";
 
     Choices _choices = new(
         true,
@@ -34,8 +34,8 @@ public sealed partial class InfiniteStashMod : IMod, IDisposable
     {
         string id = mod.Manifest.Id;
         _choices = mod.Settings<Choices>();
-        _markers = InfiniteStashMatcher.ParseMarkers(_choices.Matching.NameMarkers);
-        _infiniteTabTypes = InfiniteStashMatcher.ParseTabTypes(_choices.Matching.InfiniteTabTypes);
+        _markers = StashCopyMatcher.ParseMarkers(_choices.Matching.NameMarkers);
+        _infiniteTabTypes = StashCopyMatcher.ParseTabTypes(_choices.Matching.InfiniteTabTypes);
         _autoChinese = ResolveWaypointChinese();
         SyncWaypointFiles(mod.Folder);
         StartWaypointLanguageWatch(mod.Folder);
@@ -53,8 +53,8 @@ public sealed partial class InfiniteStashMod : IMod, IDisposable
         GameEvents.Packet(InstanceStash.TakeBlightOilId).Add(id, HandleTakeBlightOil);
         GameEvents.Packet(InstanceHarvest.MoveItemId).Add(id, HandleHarvestMoveItem);
 
-        GameEvents.Command(id, "infstash",
-            "/infstash [toggle | list | add <tab> | remove <tab> | clear | status]",
+        GameEvents.Command(id, "stashcopy",
+            "/stashcopy [toggle | list | add <tab> | remove <tab> | clear | status]",
             HandleCommand);
     }
 
@@ -65,14 +65,14 @@ public sealed partial class InfiniteStashMod : IMod, IDisposable
     }
 
     static HashSet<int> ReadManualTabs(AccountStash stash) =>
-        InfiniteStashMatcher.ParseManualTabIds(stash.ModuleData(ManualTabsModuleKey));
+        StashCopyMatcher.ParseManualTabIds(stash.ModuleData(ManualTabsModuleKey));
 
     static bool ToggleManualTab(AccountStash stash, int topTabIndex)
     {
         bool enabledNow = false;
         stash.ChangeModuleData(ManualTabsModuleKey, raw =>
         {
-            var set = InfiniteStashMatcher.ParseManualTabIds(raw);
+            var set = StashCopyMatcher.ParseManualTabIds(raw);
             if (!set.Remove(topTabIndex))
             {
                 set.Add(topTabIndex);
@@ -82,7 +82,7 @@ public sealed partial class InfiniteStashMod : IMod, IDisposable
             {
                 enabledNow = false;
             }
-            return InfiniteStashMatcher.SerializeManualTabIds(set);
+            return StashCopyMatcher.SerializeManualTabIds(set);
         });
         return enabledNow;
     }
@@ -92,9 +92,9 @@ public sealed partial class InfiniteStashMod : IMod, IDisposable
         bool changed = false;
         stash.ChangeModuleData(ManualTabsModuleKey, raw =>
         {
-            var set = InfiniteStashMatcher.ParseManualTabIds(raw);
+            var set = StashCopyMatcher.ParseManualTabIds(raw);
             changed = enable ? set.Add(topTabIndex) : set.Remove(topTabIndex);
-            return InfiniteStashMatcher.SerializeManualTabIds(set);
+            return StashCopyMatcher.SerializeManualTabIds(set);
         });
         return changed;
     }
@@ -104,7 +104,7 @@ public sealed partial class InfiniteStashMod : IMod, IDisposable
         int removed = 0;
         stash.ChangeModuleData(ManualTabsModuleKey, raw =>
         {
-            var set = InfiniteStashMatcher.ParseManualTabIds(raw);
+            var set = StashCopyMatcher.ParseManualTabIds(raw);
             removed = set.Count;
             return null;
         });
@@ -120,7 +120,7 @@ public sealed partial class InfiniteStashMod : IMod, IDisposable
         if (args.Length == 0 || args[0].Equals("toggle", StringComparison.OrdinalIgnoreCase))
         {
             int current = stash.LastTab;
-            if (InfiniteStashMatcher.ResolveTabHierarchy(records, current) is not { } resolved)
+            if (StashCopyMatcher.ResolveTabHierarchy(records, current) is not { } resolved)
             {
                 await Tell(player,
                     "★ [仓库取出不减] 未找到当前仓库页，请先打开仓库并选中目标仓库页后再试。",
@@ -136,7 +136,7 @@ public sealed partial class InfiniteStashMod : IMod, IDisposable
                     $"★ [仓库取出不减] 已手动开启 #{resolved.Index}「{resolved.Name}」（取出不减少，按当前联盟保存）。",
                     $"* [Stash Copy Withdraw] Manually enabled tab #{resolved.Index} \"{resolved.Name}\" (copy on withdraw saved for this league).");
             }
-            else if (reason != InfiniteStashMatcher.MatchReason.None)
+            else if (reason != StashCopyMatcher.MatchReason.None)
             {
                 string whyZh = ReasonLabel(reason, zh: true);
                 string whyEn = ReasonLabel(reason, zh: false);
@@ -178,16 +178,16 @@ public sealed partial class InfiniteStashMod : IMod, IDisposable
             if (args.Length < 2)
             {
                 await Tell(player,
-                    "用法：/infstash add <页编号或页名> | /infstash remove <页编号或页名> | /infstash list",
-                    "Usage: /infstash add <tab index or name> | /infstash remove <tab index or name> | /infstash list");
+                    "用法：/stashcopy add <页编号或页名> | /stashcopy remove <页编号或页名> | /stashcopy list",
+                    "Usage: /stashcopy add <tab index or name> | /stashcopy remove <tab index or name> | /stashcopy list");
                 return;
             }
             string query = string.Join(' ', args[1..]).Trim();
             if (FindTopTab(records, query) is not { } target)
             {
                 await Tell(player,
-                    $"★ [仓库取出不减] 找不到仓库页「{query}」，输入 /infstash list 查看所有编号与名称。",
-                    $"* [Stash Copy Withdraw] Stash tab \"{query}\" not found. Use /infstash list to see indices and names.");
+                    $"★ [仓库取出不减] 找不到仓库页「{query}」，输入 /stashcopy list 查看所有编号与名称。",
+                    $"* [Stash Copy Withdraw] Stash tab \"{query}\" not found. Use /stashcopy list to see indices and names.");
                 return;
             }
             SetManualTab(stash, target.Index, enable);
@@ -200,7 +200,7 @@ public sealed partial class InfiniteStashMod : IMod, IDisposable
             else
             {
                 var remaining = EvaluateTab(target, ReadManualTabs(stash));
-                if (remaining != InfiniteStashMatcher.MatchReason.None)
+                if (remaining != StashCopyMatcher.MatchReason.None)
                 {
                     await Tell(player,
                         $"★ [仓库取出不减] 已移除 #{target.Index}「{target.Name}」的手动开关，但仍因【{ReasonLabel(remaining, true)}】生效。",
@@ -217,19 +217,19 @@ public sealed partial class InfiniteStashMod : IMod, IDisposable
         }
 
         await Tell(player,
-            "★ [仓库取出不减] 指令：/infstash（切换当前页）| /infstash list（查看所有页）| /infstash add/remove <编号或名称> | /infstash clear | /infstash status",
-            "* [Stash Copy Withdraw] Commands: /infstash (toggle active tab) | /infstash list | /infstash add/remove <index or name> | /infstash clear | /infstash status");
+            "★ [仓库取出不减] 指令：/stashcopy（切换当前页）| /stashcopy list（查看所有页）| /stashcopy add/remove <编号或名称> | /stashcopy clear | /stashcopy status",
+            "* [Stash Copy Withdraw] Commands: /stashcopy (toggle active tab) | /stashcopy list | /stashcopy add/remove <index or name> | /stashcopy clear | /stashcopy status");
     }
 
     async Task ReplyList(Player player, AccountStash stash, IReadOnlyList<InstanceStash.Tab> records)
     {
         var manual = ReadManualTabs(stash);
-        var visible = new List<InfiniteStashMatcher.ResolvedTab>();
+        var visible = new List<StashCopyMatcher.ResolvedTab>();
         for (int i = 0; i < records.Count; i++)
         {
             var r = records[i];
             if (r.Hidden || r.HiddenKey != 0 || r.Type is StashRules.Folder or StashRules.Trade) continue;
-            if (InfiniteStashMatcher.ResolveTabHierarchy(records, i) is { } resolved)
+            if (StashCopyMatcher.ResolveTabHierarchy(records, i) is { } resolved)
                 visible.Add(resolved);
         }
 
@@ -246,11 +246,11 @@ public sealed partial class InfiniteStashMod : IMod, IDisposable
         foreach (var tab in visible)
         {
             var reason = EvaluateTab(tab, manual);
-            if (reason != InfiniteStashMatcher.MatchReason.None) activeCount++;
+            if (reason != StashCopyMatcher.MatchReason.None) activeCount++;
             string folderPart = tab.FolderName is { Length: > 0 } fn
                 ? (zh ? $" [文件夹:{fn}]" : $" [Folder:{fn}]")
                 : "";
-            string statePart = reason != InfiniteStashMatcher.MatchReason.None
+            string statePart = reason != StashCopyMatcher.MatchReason.None
                 ? (zh ? $" => 不减({ReasonLabel(reason, true)})" : $" => COPY({ReasonLabel(reason, false)})")
                 : "";
             lines.Add($"#{tab.Index} {tab.Name} ({stash.TypeOf(tab.Index)}){folderPart}{statePart}");
@@ -282,9 +282,9 @@ public sealed partial class InfiniteStashMod : IMod, IDisposable
         {
             var r = records[i];
             if (r.Hidden || r.HiddenKey != 0 || r.Type is StashRules.Folder or StashRules.Trade) continue;
-            if (InfiniteStashMatcher.ResolveTabHierarchy(records, i) is not { } resolved) continue;
+            if (StashCopyMatcher.ResolveTabHierarchy(records, i) is not { } resolved) continue;
             total++;
-            if (EvaluateTab(resolved, manual) != InfiniteStashMatcher.MatchReason.None) active++;
+            if (EvaluateTab(resolved, manual) != StashCopyMatcher.MatchReason.None) active++;
         }
 
         string bulkSummaryZh = _choices.Behavior.BulkTakeMode.ToLowerInvariant() switch
@@ -313,41 +313,41 @@ public sealed partial class InfiniteStashMod : IMod, IDisposable
         ? (UseChinese ? "无（已关闭）" : "none (disabled)")
         : string.Join(", ", _markers);
 
-    static string ReasonLabel(InfiniteStashMatcher.MatchReason reason, bool zh) => reason switch
+    static string ReasonLabel(StashCopyMatcher.MatchReason reason, bool zh) => reason switch
     {
-        InfiniteStashMatcher.MatchReason.TabNameMarker => zh ? "页名标记" : "name marker",
-        InfiniteStashMatcher.MatchReason.FolderNameMarker => zh ? "文件夹标记" : "folder marker",
-        InfiniteStashMatcher.MatchReason.TabTypeRule => zh ? "类型规则" : "tab type",
-        InfiniteStashMatcher.MatchReason.ManualCommand => zh ? "手动指令" : "manual command",
+        StashCopyMatcher.MatchReason.TabNameMarker => zh ? "页名标记" : "name marker",
+        StashCopyMatcher.MatchReason.FolderNameMarker => zh ? "文件夹标记" : "folder marker",
+        StashCopyMatcher.MatchReason.TabTypeRule => zh ? "类型规则" : "tab type",
+        StashCopyMatcher.MatchReason.ManualCommand => zh ? "手动指令" : "manual command",
         _ => "",
     };
 
-    static InfiniteStashMatcher.ResolvedTab? FindTopTab(IReadOnlyList<InstanceStash.Tab> records, string query)
+    static StashCopyMatcher.ResolvedTab? FindTopTab(IReadOnlyList<InstanceStash.Tab> records, string query)
     {
         if (int.TryParse(query, out int index))
         {
             if (index >= 0 && index < records.Count && !records[index].Hidden && records[index].HiddenKey == 0
                 && records[index].Type is not (StashRules.Folder or StashRules.Trade))
             {
-                return InfiniteStashMatcher.ResolveTabHierarchy(records, index);
+                return StashCopyMatcher.ResolveTabHierarchy(records, index);
             }
         }
 
-        InfiniteStashMatcher.ResolvedTab? partial = null;
+        StashCopyMatcher.ResolvedTab? partial = null;
         for (int i = 0; i < records.Count; i++)
         {
             var r = records[i];
             if (r.Hidden || r.HiddenKey != 0 || r.Type is StashRules.Folder or StashRules.Trade) continue;
             if (r.Name.Equals(query, StringComparison.OrdinalIgnoreCase))
-                return InfiniteStashMatcher.ResolveTabHierarchy(records, i);
+                return StashCopyMatcher.ResolveTabHierarchy(records, i);
             if (partial is null && r.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
-                partial = InfiniteStashMatcher.ResolveTabHierarchy(records, i);
+                partial = StashCopyMatcher.ResolveTabHierarchy(records, i);
         }
         return partial;
     }
 
-    InfiniteStashMatcher.MatchReason EvaluateTab(InfiniteStashMatcher.ResolvedTab resolved, IReadOnlySet<int> manualTabs) =>
-        InfiniteStashMatcher.EvaluateMatch(
+    StashCopyMatcher.MatchReason EvaluateTab(StashCopyMatcher.ResolvedTab resolved, IReadOnlySet<int> manualTabs) =>
+        StashCopyMatcher.EvaluateMatch(
             resolved,
             _markers,
             _choices.Matching.MatchFolderMarker,

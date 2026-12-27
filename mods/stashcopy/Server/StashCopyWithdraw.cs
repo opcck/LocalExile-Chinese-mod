@@ -1,6 +1,6 @@
 using GameServer.Core.Protocol.Instance;
 
-public sealed partial class InfiniteStashMod
+public sealed partial class StashCopyMod
 {
     AccountStash? ResolveAccessibleStash(Player player, byte? expectedKind)
     {
@@ -34,7 +34,7 @@ public sealed partial class InfiniteStashMod
         return player.StashOpen ? Game.PersonalStashOf(player) : null;
     }
 
-    bool IsTabInfinite(AccountStash stash, int tab, out byte actualTabType)
+    bool IsTabCopyEnabled(AccountStash stash, int tab, out byte actualTabType)
     {
         actualTabType = 0;
         if (stash.IsTrade || tab < 0 || tab >= stash.Count) return false;
@@ -42,11 +42,11 @@ public sealed partial class InfiniteStashMod
         actualTabType = type;
 
         var records = stash.Records(null);
-        if (InfiniteStashMatcher.ResolveTabHierarchy(records, tab) is not { } resolved)
+        if (StashCopyMatcher.ResolveTabHierarchy(records, tab) is not { } resolved)
             return false;
 
         var manual = ReadManualTabs(stash);
-        return EvaluateTab(resolved, manual) != InfiniteStashMatcher.MatchReason.None;
+        return EvaluateTab(resolved, manual) != StashCopyMatcher.MatchReason.None;
     }
 
     // C→S 0x0028: left-click pick up onto empty cursor.
@@ -151,7 +151,7 @@ public sealed partial class InfiniteStashMod
 
     async Task<bool> CopyToCursorAsync(Player player, AccountStash stash, int tab, uint itemId, int? requestedAmount)
     {
-        if (!IsTabInfinite(stash, tab, out byte tabType))
+        if (!IsTabCopyEnabled(stash, tab, out byte tabType))
             return false;
 
         var items = Game.ItemsOf(player);
@@ -165,7 +165,7 @@ public sealed partial class InfiniteStashMod
 
         var rules = Game.ItemsFor(player).Stash;
         if (_choices.Behavior.ExcludeCraftingSlots
-            && InfiniteStashMatcher.IsExcludedCraftingSlot(rules, tabType, prefetched.X, prefetched.Y))
+            && StashCopyMatcher.IsExcludedCraftingSlot(rules, tabType, prefetched.X, prefetched.Y))
         {
             return false;
         }
@@ -205,7 +205,7 @@ public sealed partial class InfiniteStashMod
                 qty = 1;
             }
 
-            var cloned = InfiniteStashMatcher.CloneForWithdraw(latest.Item, qty);
+            var cloned = StashCopyMatcher.CloneForWithdraw(latest.Item, qty);
             var completed = stackable
                 ? PlayerInventories.Completed(new InventoryItem(0, 0, 0, cloned), shape).Item
                 : cloned;
@@ -225,14 +225,14 @@ public sealed partial class InfiniteStashMod
                     items.NextRevision(PlayerInventories.Cursor),
                     [],
                     [added]),
-                $"infinitestash: copy item {itemId} from tab {tab} -> cursor {added.Id} x{added.Item.StackSize}");
+                $"stashcopy: copy item {itemId} from tab {tab} -> cursor {added.Id} x{added.Item.StackSize}");
         }
         return true;
     }
 
     async Task<bool> CopyToInventoryAsync(Player player, AccountStash stash, int tab, uint itemId, bool bulk)
     {
-        if (!IsTabInfinite(stash, tab, out byte tabType))
+        if (!IsTabCopyEnabled(stash, tab, out byte tabType))
             return false;
 
         var (_, tabItems) = stash.Inventory(tab);
@@ -242,7 +242,7 @@ public sealed partial class InfiniteStashMod
 
         var rules = Game.ItemsFor(player).Stash;
         if (_choices.Behavior.ExcludeCraftingSlots
-            && InfiniteStashMatcher.IsExcludedCraftingSlot(rules, tabType, prefetched.X, prefetched.Y))
+            && StashCopyMatcher.IsExcludedCraftingSlot(rules, tabType, prefetched.X, prefetched.Y))
         {
             return false;
         }
@@ -274,7 +274,7 @@ public sealed partial class InfiniteStashMod
                 }
 
                 ushort requested = bulk
-                    ? InfiniteStashMatcher.CalculateBulkQuantity(
+                    ? StashCopyMatcher.CalculateBulkQuantity(
                         latest.Item.StackSize,
                         perStack,
                         _choices.Behavior.BulkTakeMode,
@@ -282,7 +282,7 @@ public sealed partial class InfiniteStashMod
                     : (ushort)Math.Min(latest.Item.StackSize, perStack);
                 if (requested == 0) return null;
 
-                var payload = InfiniteStashMatcher.CloneForWithdraw(latest.Item, requested);
+                var payload = StashCopyMatcher.CloneForWithdraw(latest.Item, requested);
                 var main = items.AddStacked(PlayerInventories.MainInventory, payload, Game.ShapeOf, resolved);
                 int left = main.Left;
                 PlayerInventories.Stacking? expanded = null;
@@ -315,7 +315,7 @@ public sealed partial class InfiniteStashMod
                         items.NextRevision(PlayerInventories.MainInventory),
                         mainStack.RemovedIds,
                         mainStack.AddedItems),
-                    $"infinitestash: stack copy {itemId} from tab {tab} -> main inventory");
+                    $"stashcopy: stack copy {itemId} from tab {tab} -> main inventory");
             }
             if (outcome.Expanded is { } expStack && !player.Closed && !player.LeavingArea && player.Connection.PlayerSent)
             {
@@ -325,7 +325,7 @@ public sealed partial class InfiniteStashMod
                         items.NextRevision(PlayerInventories.ExpandedInventory),
                         expStack.RemovedIds,
                         expStack.AddedItems),
-                    $"infinitestash: stack copy {itemId} from tab {tab} -> expanded inventory");
+                    $"stashcopy: stack copy {itemId} from tab {tab} -> expanded inventory");
             }
             if (outcome.Main is not null && !player.Closed && !player.LeavingArea && player.Connection.PlayerSent)
                 await GameEvents.RunInventoryChanged(player, PlayerInventories.MainInventory);
@@ -353,7 +353,7 @@ public sealed partial class InfiniteStashMod
             if (cell is not { } dst)
                 return new SingleCopyResult(false, 0, null); // Inventory full.
 
-            var added = items.Add(targetRow, dst.X, dst.Y, InfiniteStashMatcher.CloneForWithdraw(latest.Item));
+            var added = items.Add(targetRow, dst.X, dst.Y, StashCopyMatcher.CloneForWithdraw(latest.Item));
             stash.SetLastTab(tab);
             return new SingleCopyResult(true, targetRow, added);
         });
@@ -371,7 +371,7 @@ public sealed partial class InfiniteStashMod
                     items.NextRevision(nonStackOutcome.Row),
                     [],
                     [placed]),
-                $"infinitestash: copy {itemId} from tab {tab} -> row {nonStackOutcome.Row} ({placed.X},{placed.Y}) as {placed.Id}");
+                $"stashcopy: copy {itemId} from tab {tab} -> row {nonStackOutcome.Row} ({placed.X},{placed.Y}) as {placed.Id}");
         }
         if (!player.Closed && !player.LeavingArea && player.Connection.PlayerSent)
             await GameEvents.RunInventoryChanged(player, nonStackOutcome.Row);
@@ -380,7 +380,7 @@ public sealed partial class InfiniteStashMod
 
     async Task<bool> CopyBlightOilAsync(Player player, AccountStash stash, int tab, uint itemId)
     {
-        if (!IsTabInfinite(stash, tab, out byte tabType))
+        if (!IsTabCopyEnabled(stash, tab, out byte tabType))
             return false;
         if (tabType != StashRules.Blight)
             return await CopyToInventoryAsync(player, stash, tab, itemId, bulk: false);
@@ -421,7 +421,7 @@ public sealed partial class InfiniteStashMod
             if (freeSlot < 0)
                 return new AnointCopyResult(Full: true, Placed: null);
 
-            var oneOil = InfiniteStashMatcher.CloneForWithdraw(latest.Item, 1);
+            var oneOil = StashCopyMatcher.CloneForWithdraw(latest.Item, 1);
             var placedTuple = stash.Place(tab, freeSlot, 0, new InventoryItem(0, (byte)freeSlot, 0, oneOil), Game.ShapeOf, out _);
             if (placedTuple is not var (placedItem, displaced) || displaced is not null)
                 return new AnointCopyResult(Full: true, Placed: null);
@@ -438,7 +438,7 @@ public sealed partial class InfiniteStashMod
         if (!player.Closed && !player.LeavingArea && player.Connection.PlayerSent)
         {
             await Game.SendTabChange(player, stash, tab, [], [oilPlaced],
-                $"infinitestash: copy blight oil {itemId} -> anoint slot ({oilPlaced.X}, {oilPlaced.Y}) as {oilPlaced.Id}");
+                $"stashcopy: copy blight oil {itemId} -> anoint slot ({oilPlaced.X}, {oilPlaced.Y}) as {oilPlaced.Id}");
         }
         return true;
     }
