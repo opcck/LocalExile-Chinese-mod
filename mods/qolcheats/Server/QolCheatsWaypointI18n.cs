@@ -4,14 +4,14 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-public sealed partial class StashCopyMod
+public sealed partial class QolCheatsMod
 {
     sealed record SettingText(string EnLabel, string ZhLabel, string? EnDesc = null, string? ZhDesc = null);
 
-    const string ManifestNameEn = "Stash Copy Withdraw";
-    const string ManifestNameZh = "仓库取出不减 (Stash Copy Withdraw)";
-    const string ManifestDescEn = "Keep original items when withdrawing from selected stash tabs—copies items instead of removing them, matched by tab name marker, folder marker, tab type, or /stashcopy commands across all stash types.";
-    const string ManifestDescZh = "按仓库页名标记、文件夹标记、仓库页类型或 /stashcopy 指令指定任意仓库页为“取出不减少”模式，取出物品时复制原件而非扣除，覆盖全类型仓库页与堆叠/拆分/快捷取出。";
+    const string ManifestNameEn = "QoL Cheats";
+    const string ManifestNameZh = "体验优化作弊版 (QoL Cheats)";
+    const string ManifestDescEn = "QoL cheat pack: repeatable Skill Coin gem imbuing (corrupted/lvl 21) and copy-on-withdraw stash tabs.";
+    const string ManifestDescZh = "体验优化作弊合集：技能硬币无限重滚（含已腐化/21级）与指定仓库页取出不减。";
 
     static readonly JsonSerializerOptions WaypointWriteOptions = new()
     {
@@ -21,61 +21,76 @@ public sealed partial class StashCopyMod
 
     static readonly Dictionary<string, SettingText> SettingTexts = new(StringComparer.Ordinal)
     {
-        ["enabled"] = new(
-            "Enable Stash Copy Withdraw",
-            "开启仓库取出不减",
-            "When enabled, withdrawing items from matched stash tabs creates a copy in your cursor or inventory without removing the original.",
-            "开启后，从命中规则的仓库页取出物品时仅复制一份给鼠标或背包，仓库原件保持不变。"),
         ["language"] = new(
             "Language / 语言",
-            "Language / 语言",
-            "Display language for mod title, Waypoint settings, and /stashcopy chat replies. Auto follows Waypoint's Language setting.",
-            "设置模组名称、Waypoint 设置面板与 /stashcopy 聊天指令的显示语言；自动模式默认跟随 Waypoint 语言设置。"),
-        ["matching"] = new(
-            "Tab Matching Rules",
-            "仓库页匹配规则",
-            "Any matching rule enables copy-on-withdraw for that tab (including Map, Unique, and Breach child pages). You can also toggle individual tabs in-game with /stashcopy.",
-            "任意一条规则命中即对该仓库页（含地图/传奇/裂隙隐藏子页）启用取出不减；游戏内也可用 /stashcopy 指令单独开关任意页。"),
-        ["matching.nameMarkers"] = new(
+            "语言 / Language",
+            "Display language for this mod.",
+            "设置模组界面的显示语言。"),
+        ["gemImbue"] = new(
+            "Repeatable Skill Coins",
+            "技能硬币重复刷新",
+            "Let Coins of Power, Skill, and Knowledge repeatedly reroll imbued skill gems.",
+            "允许力量/技能/知识硬币重复刷新主动技能石的灌注词条。"),
+        ["gemImbue.enabled"] = new(
+            "Enable repeatable imbuing",
+            "开启重复刷新",
+            "Allows rerolling already-imbued, corrupted, and level 21 gems (supports Shift-click).",
+            "支持对已灌注、已腐化与 21 级技能石无限次覆盖刷新词条（支持按住 Shift 连续点）。"),
+        ["gemImbue.keepUncorrupted"] = new(
+            "Keep gem uncorrupted",
+            "灌注时不腐化技能石",
+            "Imbuing an uncorrupted gem keeps it uncorrupted.",
+            "开启后，给未腐化技能石灌注时不会将其变为已腐化。"),
+        ["gemImbue.minGemLevel"] = new(
+            "Minimum gem level",
+            "最低技能石等级",
+            "Lowest gem level allowed (default 20, includes level 21).",
+            "允许使用技能硬币的最低宝石等级（默认 20，自动兼容 21 级）。"),
+        ["stashCopy"] = new(
+            "Stash Copy Withdraw",
+            "仓库取出不减",
+            "Keep originals when withdrawing from matched stash tabs (markers, folders, types, or /stashcopy).",
+            "从指定仓库页取出物品时保留原件（支持页名标记、文件夹、类型或 /stashcopy）。"),
+        ["stashCopy.enabled"] = new(
+            "Enable Stash Copy Withdraw",
+            "开启仓库取出不减",
+            "Withdrawing from matched stash tabs creates a copy without removing the original.",
+            "命中规则的仓库页取出物品时仅复制一份，原件不减少。"),
+        ["stashCopy.nameMarkers"] = new(
             "Tab name markers",
-            "仓库页名称标记",
-            "Any tab whose name contains one of these markers (case-insensitive) keeps originals on withdraw. Separate multiple markers with commas (e.g. *, ∞). Leave empty to disable name matching.",
-            "仓库页名称包含任意标记即启用取出不减（不区分大小写），多个标记可用逗号分隔（例如 *, ∞）；留空则关闭名称标记匹配。"),
-        ["matching.matchFolderMarker"] = new(
-            "Match parent folder markers",
-            "同步匹配文件夹名称标记",
-            "When a tab sits inside a stash folder whose name contains a marker, all tabs in that folder keep originals on withdraw (handy for non-renameable starter normal tabs).",
-            "当仓库页所在的文件夹名称包含上述标记时，文件夹内所有仓库页自动启用取出不减（适合无法直接改名的初始普通页 1/2/3/4）。"),
-        ["matching.infiniteTabTypes"] = new(
+            "页名标记",
+            "Tabs whose name contains any marker (comma-separated). Leave empty to disable.",
+            "页名包含任意标记即生效，多标记用逗号分隔，留空关闭。"),
+        ["stashCopy.matchFolderMarker"] = new(
+            "Match folder markers",
+            "匹配文件夹标记",
+            "Applies to all tabs inside a folder whose name contains a marker.",
+            "文件夹名包含标记时，内部所有仓库页同步生效。"),
+        ["stashCopy.infiniteTabTypes"] = new(
             "Always-keep tab types",
-            "按固定仓库页类型启用",
-            "Optional: selected tab types always keep originals on withdraw without needing a name marker (empty by default).",
-            "可选：勾选的仓库页类型无需加标记即自动启用取出不减（默认全不选，仅按页名标记、文件夹标记或 /stashcopy 指令生效）。"),
-        ["behavior"] = new(
-            "Withdrawal & Safety",
-            "取出行为与安全保护",
-            "Controls bulk-take caps, crafting-slot safety, and guild stash eligibility.",
-            "控制批量取出上限、制造槽防卡保护与公会仓库权限。"),
-        ["behavior.bulkTakeMode"] = new(
-            "Ctrl + Right-Click bulk mode",
-            "Ctrl + 右键批量取出模式",
-            "Prevents infinite loops or accidentally flooding your entire inventory on Ctrl + Right-Click.",
-            "防止在取出不减页按 Ctrl + 右键时陷入死循环或一次塞爆整个背包。"),
-        ["behavior.bulkMaxStacks"] = new(
-            "Max stacks per Ctrl + Right-Click",
-            "Ctrl + 右键最大复制组数",
-            "Used when bulk mode is set to Capped (never exceeds the source slot's current stack size).",
-            "仅在批量取出模式设为“最多复制指定组数”时生效（实际数量不会超过该格当前原堆叠数）。"),
-        ["behavior.excludeCraftingSlots"] = new(
+            "固定生效类型",
+            "Selected tab types always copy on withdraw without a marker.",
+            "勾选的仓库页类型无需加标记直接生效。"),
+        ["stashCopy.bulkTakeMode"] = new(
+            "Ctrl+Right-Click mode",
+            "Ctrl+右键批量模式",
+            "Caps how much Ctrl+Right-Click copies at once.",
+            "控制 Ctrl+右键一次复制的上限，防止塞爆背包。"),
+        ["stashCopy.bulkMaxStacks"] = new(
+            "Max bulk stacks",
+            "批量最大组数",
+            "Stack cap used in Capped bulk mode.",
+            "批量模式选“最多指定组数”时生效。"),
+        ["stashCopy.excludeCraftingSlots"] = new(
             "Exclude crafting & anoint slots",
-            "排除制造槽与涂油槽（防卡装备）",
-            "Recommended: crafting slots (Currency/Essence/Blight) and Blight anoint input slots withdraw normally so finished gear never gets stuck. Bottom currency overflow slots still copy on withdraw.",
-            "推荐开启：通货/精华页中间制造槽与枯疫页涂油装备槽/输入槽仍走正常取出，避免洗完装备卡在槽内无法移出（通货页底部 14 个自由通货格不受影响）。"),
-        ["behavior.allowGuildStash"] = new(
-            "Allow Guild Stash tabs",
-            "允许对公会仓库生效",
-            "Off by default (personal stash only). When enabled, also applies to Guild Stash tabs when you have guild stash permissions. Merchant trade tabs are never affected.",
-            "默认仅对个人仓库生效；开启后对具备管理权限的公会仓库页也生效（异步交易商店仓库永久禁止）。"),
+            "排除制造槽与涂油槽",
+            "Withdraws normally from crafting/anoint slots so gear never gets stuck.",
+            "制造槽与涂油槽正常取出，避免洗完装备卡在槽里。"),
+        ["stashCopy.allowGuildStash"] = new(
+            "Allow Guild Stash",
+            "对公会仓库生效",
+            "Personal stash only by default; merchant trade tabs are always excluded.",
+            "默认仅个人仓库生效，异步商店仓永久排除。"),
     };
 
     static readonly Dictionary<string, Dictionary<string, (string En, string Zh)>> OptionTexts = new(StringComparer.Ordinal)
@@ -86,7 +101,7 @@ public sealed partial class StashCopyMod
             ["zh"] = ("简体中文（opcck汉化）", "简体中文（opcck汉化）"),
             ["en"] = ("English", "English（英文）"),
         },
-        ["matching.infiniteTabTypes"] = new(StringComparer.Ordinal)
+        ["stashCopy.infiniteTabTypes"] = new(StringComparer.Ordinal)
         {
             ["normal"] = ("Normal Stash", "普通仓库页"),
             ["premium"] = ("Premium Stash", "高级仓库页"),
@@ -105,36 +120,30 @@ public sealed partial class StashCopyMod
             ["gem"] = ("Gem Stash", "技能石仓库页"),
             ["breach"] = ("Breach Stash", "裂隙仓库页"),
         },
-        ["behavior.bulkTakeMode"] = new(StringComparer.Ordinal)
+        ["stashCopy.bulkTakeMode"] = new(StringComparer.Ordinal)
         {
-            ["oneStack"] = ("Copy 1 stack only", "仅复制 1 组（最防手滑）"),
-            ["capped"] = ("Cap at max stacks below (Recommended)", "最多复制下方指定组数（推荐）"),
-            ["fillInventory"] = ("Fill available inventory space", "尽量填满当前背包"),
+            ["oneStack"] = ("1 stack only", "仅复制 1 组"),
+            ["capped"] = ("Cap at max stacks", "最多指定组数（推荐）"),
+            ["fillInventory"] = ("Fill inventory", "填满当前背包"),
         },
     };
 
-    readonly Lock _waypointWatchLock = new();
+    readonly object _waypointWatchLock = new();
     FileSystemWatcher? _waypointWatcher;
     Timer? _waypointDebounce;
     string? _modFolder;
 
     static string? FindWaypointSettingsPath()
     {
-        string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        if (!string.IsNullOrWhiteSpace(localApp))
-        {
-            string p = Path.Combine(localApp, "Waypoint", "settings.json");
-            if (File.Exists(p)) return p;
-        }
-        string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        if (!string.IsNullOrWhiteSpace(appData))
-        {
-            string p = Path.Combine(appData, "Waypoint", "settings.json");
-            if (File.Exists(p)) return p;
-        }
-        return !string.IsNullOrWhiteSpace(localApp)
-            ? Path.Combine(localApp, "Waypoint", "settings.json")
-            : null;
+        string local = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Waypoint", "settings.json");
+        if (File.Exists(local)) return local;
+
+        string roaming = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "Waypoint", "settings.json");
+        return File.Exists(roaming) ? roaming : null;
     }
 
     static bool ResolveWaypointChinese()
@@ -142,15 +151,15 @@ public sealed partial class StashCopyMod
         try
         {
             string? path = FindWaypointSettingsPath();
-            if (path is not null && File.Exists(path))
+            if (path is not null)
             {
-                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-                using var doc = JsonDocument.Parse(stream);
+                using var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
+                var root = doc.RootElement;
                 string? lang = null;
-                if (doc.RootElement.TryGetProperty("Language", out var prop) && prop.ValueKind == JsonValueKind.String)
+                if (root.TryGetProperty("Language", out var prop) && prop.ValueKind == JsonValueKind.String)
                     lang = prop.GetString();
                 if (string.IsNullOrWhiteSpace(lang)
-                    && doc.RootElement.TryGetProperty("ForBridge", out var bridge)
+                    && root.TryGetProperty("ForBridge", out var bridge)
                     && bridge.ValueKind == JsonValueKind.Object
                     && bridge.TryGetProperty("Language", out var bProp)
                     && bProp.ValueKind == JsonValueKind.String)
@@ -173,8 +182,7 @@ public sealed partial class StashCopyMod
                 return val.Trim().StartsWith("zh", StringComparison.OrdinalIgnoreCase);
         }
 
-        // Gateway builds with InvariantGlobalization=true, so CultureInfo.CurrentUICulture.Name is empty when
-        // Waypoint's Language is "" (follow OS). Fall back to pure-managed Chinese game client detection.
+        // Gateway builds with InvariantGlobalization=true; fall back to pure-managed Chinese game client checks.
         try
         {
             string? chaos = Program.Items?.ById("Metadata/Items/Currency/CurrencyRerollRare")?.Name;

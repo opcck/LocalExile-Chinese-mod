@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "settings": {
+    "language": {
+      "type": "choice",
+      "label": "语言 / Language",
+      "description": "设置模组界面的显示语言。 / Display language for this mod.",
+      "default": "auto",
+      "options": [
+        { "value": "auto", "label": "跟随 Waypoint（自动） / Follow Waypoint (Auto)" },
+        { "value": "zh", "label": "简体中文（opcck汉化）" },
+        { "value": "en", "label": "English" }
+      ]
+    },
+    "gemImbue": {
+      "type": "group",
+      "label": "技能硬币重复刷新 / Repeatable Skill Coins",
+      "description": "允许力量/技能/知识硬币重复刷新主动技能石的灌注词条。 / Let Coins of Power, Skill, and Knowledge repeatedly reroll imbued skill gems.",
+      "settings": {
+        "enabled": {
+          "type": "bool",
+          "label": "开启重复刷新 / Enable repeatable imbuing",
+          "description": "支持对已灌注、已腐化与 21 级技能石无限次覆盖刷新词条（支持按住 Shift 连续点）。 / Allows rerolling already-imbued, corrupted, and level 21 gems (supports Shift-click).",
+          "default": true
+        },
+        "keepUncorrupted": {
+          "type": "bool",
+          "label": "灌注时不腐化技能石 / Keep gem uncorrupted",
+          "description": "开启后，给未腐化技能石灌注时不会将其变为已腐化。 / Imbuing an uncorrupted gem keeps it uncorrupted.",
+          "default": false
+        },
+        "minGemLevel": {
+          "type": "integer",
+          "label": "最低技能石等级 / Minimum gem level",
+          "description": "允许使用技能硬币的最低宝石等级（默认 20，自动兼容 21 级）。 / Lowest gem level allowed (default 20, includes level 21).",
+          "default": 20,
+          "min": 1,
+          "max": 21
+        }
+      }
+    },
+    "stashCopy": {
+      "type": "group",
+      "label": "仓库取出不减 / Stash Copy Withdraw",
+      "description": "从指定仓库页取出物品时保留原件（支持页名标记、文件夹、类型或 /stashcopy）。 / Keep originals when withdrawing from matched stash tabs (markers, folders, types, or /stashcopy).",
+      "settings": {
+        "enabled": {
+          "type": "bool",
+          "label": "开启仓库取出不减 / Enable Stash Copy Withdraw",
+          "description": "命中规则的仓库页取出物品时仅复制一份，原件不减少。 / Withdrawing from matched stash tabs creates a copy without removing the original.",
+          "default": true
+        },
+        "nameMarkers": {
+          "type": "text",
+          "label": "页名标记 / Tab name markers",
+          "description": "页名包含任意标记即生效，多标记用逗号分隔，留空关闭。 / Tabs whose name contains any marker (comma-separated). Leave empty to disable.",
+          "default": "*"
+        },
+        "matchFolderMarker": {
+          "type": "bool",
+          "label": "匹配文件夹标记 / Match folder markers",
+          "description": "文件夹名包含标记时，内部所有仓库页同步生效。 / Applies to all tabs inside a folder whose name contains a marker.",
+          "default": true
+        },
+        "infiniteTabTypes": {
+          "type": "choices",
+          "label": "固定生效类型 / Always-keep tab types",
+          "description": "勾选的仓库页类型无需加标记直接生效。 / Selected tab types always copy on withdraw without a marker.",
+          "default": [],
+          "options": [
+            { "value": "normal", "label": "普通仓库页 / Normal Stash" },
+            { "value": "premium", "label": "高级仓库页 / Premium Stash" },
+            { "value": "quad", "label": "高级大仓库页 / Quad Stash" },
+            { "value": "currency", "label": "通货仓库页 / Currency Stash" },
+            { "value": "map", "label": "地图仓库页 / Map Stash" },
+            { "value": "fragment", "label": "碎片仓库页 / Fragment Stash" },
+            { "value": "divination", "label": "命运卡仓库页 / Divination Card Stash" },
+            { "value": "essence", "label": "精华仓库页 / Essence Stash" },
+            { "value": "delve", "label": "掘狱（化石）仓库页 / Delve Stash" },
+            { "value": "blight", "label": "枯疫（圣油）仓库页 / Blight Stash" },
+            { "value": "delirium", "label": "谵妄仓库页 / Delirium Stash" },
+            { "value": "ultimatum", "label": "最后通牒仓库页 / Ultimatum Stash" },
+            { "value": "unique", "label": "传奇仓库页 / Unique Stash" },
+            { "value": "flask", "label": "药剂仓库页 / Flask Stash" },
+            { "value": "gem", "label": "技能石仓库页 / Gem Stash" },
+            { "value": "breach", "label": "裂隙仓库页 / Breach Stash" }
+          ]
+        },
+        "bulkTakeMode": {
+          "type": "choice",
+          "label": "Ctrl+右键批量模式 / Ctrl+Right-Click mode",
+          "description": "控制 Ctrl+右键一次复制的上限，防止塞爆背包。 / Caps how much Ctrl+Right-Click copies at once.",
+          "default": "capped",
+          "options": [
+            { "value": "oneStack", "label": "仅复制 1 组 / 1 stack only" },
+            { "value": "capped", "label": "最多指定组数（推荐） / Cap at max stacks" },
+            { "value": "fillInventory", "label": "填满当前背包 / Fill inventory" }
+          ]
+        },
+        "bulkMaxStacks": {
+          "type": "integer",
+          "label": "批量最大组数 / Max bulk stacks",
+          "description": "批量模式选“最多指定组数”时生效。 / Stack cap used in Capped bulk mode.",
+          "default": 10,
+          "min": 1,
+          "max": 60,
+          "step": 1
+        },
+        "excludeCraftingSlots": {
+          "type": "bool",
+          "label": "排除制造槽与涂油槽 / Exclude crafting & anoint slots",
+          "description": "制造槽与涂油槽正常取出，避免洗完装备卡在槽里。 / Withdraws normally from crafting/anoint slots so gear never gets stuck.",
+          "default": true
+        },
+        "allowGuildStash": {
+          "type": "bool",
+          "label": "对公会仓库生效 / Allow Guild Stash",
+          "description": "默认仅个人仓库生效，异步商店仓永久排除。 / Personal stash only by default; merchant trade tabs are always excluded.",
+          "default": false
+        }
+      }
+    }
+  }
+}

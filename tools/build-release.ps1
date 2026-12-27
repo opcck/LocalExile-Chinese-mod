@@ -1,13 +1,16 @@
 ﻿<#
 .SYNOPSIS
-  Builds a LocalExile/Archives-compliant release ZIP for a script mod tag (<id>-v<version>).
+  Builds a LocalExile/Archives-compliant release ZIP for a mod tag (<id>-v<version>).
 .DESCRIPTION
-  Produces <OutFolder>/<id>-<version>.zip with mod.json, optional settings.json, and all server .cs
-  scripts placed at the ZIP root using forward-slash paths, plus <id>-<version>.zip.sha256.
+  Produces <OutFolder>/<id>-<version>.zip with mod.json, optional settings.json, all server .cs
+  scripts, and optional LECE nativeClient assembly (<id>.Client.dll) placed at the ZIP root using
+  forward-slash paths, plus <id>-<version>.zip.sha256 and changelog release notes <id>-<version>.md.
 #>
 param(
     [Parameter(Mandatory)][string]$Tag,
-    [string]$OutFolder = 'out'
+    [string]$OutFolder = 'out',
+    [string]$ClientSdkFeed = '',
+    [string]$ClientSdkDll = ''
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
@@ -56,6 +59,71 @@ if (-not $scriptFiles.Count) {
 }
 foreach ($sf in $scriptFiles) {
     $filesToPack.Add([pscustomobject]@{ Source = $sf.FullName; Entry = $sf.Name })
+}
+
+# Optional LECE nativeClient half: build Client/*.csproj and place <assembly> at ZIP root beside mod.json
+$clientAssembly = $null
+if ($manifest.PSObject.Properties['nativeClient'] -and $manifest.nativeClient) {
+    $asmProp = $manifest.nativeClient.PSObject.Properties['assembly']
+    if ($asmProp -and -not [string]::IsNullOrWhiteSpace([string]$asmProp.Value)) {
+        $clientAssembly = [string]$asmProp.Value
+    }
+}
+if ($clientAssembly) {
+    $clientDir = Join-Path $modDir 'Client'
+    $clientProjects = @(if (Test-Path -LiteralPath $clientDir) { Get-ChildItem -LiteralPath $clientDir -Filter '*.csproj' -File })
+    if ($clientProjects.Count -ne 1) {
+        throw "mods/$id declares nativeClient.assembly '$clientAssembly' and must have exactly one Client/*.csproj."
+    }
+
+    $dotnetExe = 'dotnet'
+    if ($IsWindows -and (Test-Path -LiteralPath 'C:\Program Files\dotnet\dotnet.exe')) {
+        $env:DOTNET_ROOT = 'C:\Program Files\dotnet'
+        $dotnetExe = 'C:\Program Files\dotnet\dotnet.exe'
+    }
+
+    $clientOut = Join-Path $outDir "build\$id.Client"
+    $clientObj = Join-Path $outDir "obj\$id.Client"
+    foreach ($d in @($clientOut, $clientObj)) {
+        if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force }
+        New-Item -ItemType Directory -Path $d -Force | Out-Null
+    }
+
+    $buildArgs = @(
+        'build', $clientProjects[0].FullName,
+        '-c', 'Release',
+        '-warnaserror',
+        '-nologo',
+        '-v:minimal',
+        "-p:ModClientOutput=$clientOut/",
+        "-p:BaseIntermediateOutputPath=$clientObj/",
+        '-p:DebugType=none',
+        '-p:DebugSymbols=false'
+    )
+
+    if ($ClientSdkFeed) {
+        $resolvedFeed = (Resolve-Path -LiteralPath $ClientSdkFeed).Path
+        $buildArgs += "-p:ClientSdkFeed=$resolvedFeed"
+    } elseif ($ClientSdkDll) {
+        $resolvedDll = (Resolve-Path -LiteralPath $ClientSdkDll).Path
+        $buildArgs += "-p:ClientSdkDll=$resolvedDll"
+    } else {
+        $siblingDll = Join-Path (Split-Path $root -Parent) 'LocalExile\Client\nativemods-host\LocalExile.Client.Sdk.dll'
+        if (Test-Path -LiteralPath $siblingDll) {
+            $buildArgs += "-p:ClientSdkDll=$siblingDll"
+        } else {
+            throw "mods/$id has a LECE client half: pass -ClientSdkFeed or -ClientSdkDll."
+        }
+    }
+
+    & $dotnetExe @buildArgs
+    if ($LASTEXITCODE -ne 0) { throw "LECE client build failed for '$id'." }
+
+    $builtClientDll = Join-Path $clientOut $clientAssembly
+    if (-not (Test-Path -LiteralPath $builtClientDll)) {
+        throw "LECE client build did not produce '$builtClientDll'."
+    }
+    $filesToPack.Add([pscustomobject]@{ Source = $builtClientDll; Entry = $clientAssembly })
 }
 
 $fs = [IO.File]::Create($zipPath)
@@ -121,10 +189,11 @@ $notes = @"
 
 $changelogBody
 
-### Package
-- ``$id-$version.zip``
-- SHA-256: ``$hash``
+---
+Install via **Waypoint → Browse → Community mods**, or extract ``$id-$version.zip`` into ``Mods/Binaries/$id/``.
 "@
-[IO.File]::WriteAllText($notesPath, $notes, (New-Object System.Text.UTF8Encoding $false))
+[IO.File]::WriteAllText($notesPath, $notes + "`n", (New-Object System.Text.UTF8Encoding $false))
 
-Write-Host "Built $zipPath ($($filesToPack.Count) entries, sha256=$hash)"
+Write-Host "Built: $zipPath"
+Write-Host "SHA256: $hash"
+foreach ($item in $filesToPack) { Write-Host "  + $($item.Entry)" }

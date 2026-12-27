@@ -12,9 +12,39 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check for LECE client assembly
+        id: client
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          id="${TAG%-v*}"
+          assembly="$(jq -r '.nativeClient.assembly // empty' "mods/$id/mod.json")"
+          echo "assembly=$assembly" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-dotnet@v4
+        if: steps.client.outputs.assembly != ''
+        with:
+          dotnet-version: '10.0.x'
+      - name: Download pinned LECE Client SDK
+        if: steps.client.outputs.assembly != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p client-sdk
+          asset="LocalExile.Client.Sdk.1.8.0.nupkg"
+          gh release download "1.8.0" --repo LocalExile/LocalExile-ClientExtender --pattern "$asset" --dir client-sdk
+          echo "2fda884ade7c083066414ce76cb6ef697b2275cfc3dd1732884859c2836e36cd  client-sdk/$asset" | sha256sum -c
       - name: Build release ZIP
         shell: pwsh
-        run: ./tools/build-release.ps1 -Tag "$env:GITHUB_REF_NAME" -OutFolder out
+        env:
+          CLIENT_ASSEMBLY: ${{ steps.client.outputs.assembly }}
+        run: |
+          if ($env:CLIENT_ASSEMBLY) {
+            ./tools/build-release.ps1 -Tag "$env:GITHUB_REF_NAME" -ClientSdkFeed client-sdk -OutFolder out
+          } else {
+            ./tools/build-release.ps1 -Tag "$env:GITHUB_REF_NAME" -OutFolder out
+          }
       - name: Publish GitHub release
         shell: bash
         env:

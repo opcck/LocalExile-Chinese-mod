@@ -2,10 +2,10 @@ using System.Globalization;
 using GameServer.Core.Protocol.Instance;
 
 /// <summary>
-/// Pure matching, tab hierarchy resolution, item clone hygiene, and bulk-cap helpers for Stash Copy Withdraw (stashcopy).
-/// Kept side-effect free so every edge case can be verified deterministically.
+/// Pure matching, tab hierarchy resolution, item clone hygiene, and bulk-cap helpers for the Stash Copy Withdraw
+/// feature inside QoL Cheats. Kept side-effect free for deterministic verification.
 /// </summary>
-public static class StashCopyMatcher
+internal static class QolCheatsStashCopyMatcher
 {
     public enum MatchReason
     {
@@ -45,8 +45,6 @@ public static class StashCopyMatcher
         ["breach"] = StashRules.Breach,
     };
 
-    /// <summary>Parses comma/semicolon/pipe-separated name markers, trimming whitespace and dropping empty tokens so an
-    /// empty or trailing-comma setting can never accidentally match every stash tab.</summary>
     public static IReadOnlyList<string> ParseMarkers(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return [];
@@ -92,9 +90,6 @@ public static class StashCopyMatcher
         return sorted.Length == 0 ? null : string.Join(',', sorted);
     }
 
-    /// <summary>Walks from any tab (including hidden Map/Unique/Breach child pages) up to its visible top-level tab
-    /// and optional parent folder. Guarded against out-of-range indices and cycles; rejects hidden, folder, and trade
-    /// tabs.</summary>
     public static ResolvedTab? ResolveTabHierarchy(IReadOnlyList<InstanceStash.Tab> records, int tab)
     {
         if (tab < 0 || tab >= records.Count) return null;
@@ -158,9 +153,6 @@ public static class StashCopyMatcher
         return MatchReason.None;
     }
 
-    /// <summary>Returns true for Currency/Essence CraftingSlot, Blight CraftingItem, and Blight anoint input slots so
-    /// finished gear or placed anoint oils can always be removed cleanly. Currency bottom overflow slots and Delve /
-    /// Ultimatum storage slots are intentionally NOT excluded.</summary>
     public static bool IsExcludedCraftingSlot(StashRules rules, byte tabType, int x, int y)
     {
         if (tabType is StashRules.Currency or StashRules.Essence or StashRules.Blight && rules.TakesAnything(tabType, x, y))
@@ -170,8 +162,6 @@ public static class StashCopyMatcher
         return false;
     }
 
-    /// <summary>Computes a bounded withdrawal amount for Ctrl + Right-Click bulk requests, preventing infinite loops
-    /// while respecting the source stack size and ushort protocol limits.</summary>
     public static ushort CalculateBulkQuantity(ushort sourceStack, int stackLimit, string? mode, int maxStacks)
     {
         if (sourceStack == 0) return 0;
@@ -185,9 +175,6 @@ public static class StashCopyMatcher
         };
     }
 
-    /// <summary>Sanitizes an item snapshot for an independent withdrawn copy: clears SkillBarGemId (including on
-    /// socketed gems) and strips transient TradeLockedHeaderFlag while preserving all persistent mods, quality,
-    /// corruption, sockets, links, and stolen state.</summary>
     public static Item CloneForWithdraw(Item src, ushort? stackSizeOverride = null)
     {
         bool clearSkillBar = src.SkillBarGemId is not null;
