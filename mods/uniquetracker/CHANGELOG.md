@@ -2,6 +2,14 @@
 
 All notable changes to **Unique Collection Tracker（传奇收集追踪）** are documented in this file.
 
+## [1.1.1] - 2026-12-30
+
+- **兼容性更新**：新增 LocalExile `0.10.0-beta` 客户端版本适配标识并完成编译兼容性验证。
+
+---
+
+- **Compatibility**: Added `0.10.0-beta` to `compatibleClientVersions` and verified build compatibility.
+
 ## [1.1.0] - 2026-12-25
 
 - **新增联动支持**：暴露只读拥有判定接口（`localexile.uniquetracker.checkOwned`），支持与 **Server Drop Filter（服务端掉落过滤）** 联动拦截已拥有的传奇装备，并自动保护不在传奇仓库页布局中的特殊传奇；在 Waypoint「兼容性 → 可选与推荐」中双向关联 `dropfilter`。

@@ -2,6 +2,14 @@
 
 All notable changes to **Server Drop Filter（服务端掉落过滤）** are documented in this file.
 
+## [1.1.1] - 2026-12-30
+
+- **兼容性更新**：新增 LocalExile `0.10.0-beta` 客户端版本适配标识并完成编译兼容性验证。
+
+---
+
+- **Compatibility**: Added `0.10.0-beta` to `compatibleClientVersions` and verified build compatibility.
+
 ## [1.1.0] - 2026-12-25
 
 - **新增 Unique Collection Tracker 联动过滤**：在「安全防误吞开关」下新增 **已拥有传奇联动拦截**（3 档可选，默认关闭）：

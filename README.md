@@ -9,8 +9,8 @@ Self-hosted community mod collection for [LocalExile](https://github.com/LocalEx
 
 | Mod ID | Name / 名称 | Version | Description / 简介 |
 |---|---|---|---|
-| [`uniquetracker`](mods/uniquetracker/README.md) | 传奇收集追踪 (Unique Collection Tracker) | `1.1.0` | 高亮掉落的未拥有传奇装备，支持自定义地面光柱、小地图图标与聊天框播报。 / Highlights dropped unique items missing from your Unique Stash Tab with configurable ground beams, minimap icons, and chat alerts. |
-| [`dropfilter`](mods/dropfilter/README.md) | 服务端掉落过滤 (Server Drop Filter) | `1.1.0` | 在掉落写入地面与发包前按客户端 `.filter` 规则过滤，直接拦截隐藏物品以大幅减轻卡顿与服务端负担。 / Evaluates your active client `.filter` file on the server before drops are created, suppressing hidden items to eliminate client lag and server ground-item overhead. |
+| [`uniquetracker`](mods/uniquetracker/README.md) | 传奇收集追踪 (Unique Collection Tracker) | `1.1.1` | 高亮掉落的未拥有传奇装备，支持自定义地面光柱、小地图图标与聊天框播报。 / Highlights dropped unique items missing from your Unique Stash Tab with configurable ground beams, minimap icons, and chat alerts. |
+| [`dropfilter`](mods/dropfilter/README.md) | 服务端掉落过滤 (Server Drop Filter) | `1.1.1` | 在掉落写入地面与发包前按客户端 `.filter` 规则过滤，直接拦截隐藏物品以大幅减轻卡顿与服务端负担。 / Evaluates your active client `.filter` file on the server before drops are created, suppressing hidden items to eliminate client lag and server ground-item overhead. |
 | [`qolcheats`](mods/qolcheats/README.md) | 体验优化作弊版 (QoL Cheats) | `1.0.1` | 体验优化作弊合集：技能硬币免腐化无限重滚（已腐化/21级支持指令重滚）与指定仓库页取出不减。 / QoL cheat pack: repeatable non-corrupting Skill Coin imbuing (command reroll for corrupted/lvl 21) and copy-on-withdraw stash tabs. |
 
 ## Installation / 安装方式
